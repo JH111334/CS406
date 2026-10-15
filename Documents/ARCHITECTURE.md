@@ -1,14 +1,12 @@
-# Tiền xử lý - Modeling - Metrics
+# Tiền xử lý — Modeling — Metrics của CS406
 
-Theo [TOPIC](TOPIC.md), dùng chung retrieval; DS201 thêm VQA. [CS406 PDF](../CS406-PIPELINE.pdf) · [DS201 PDF](../DS201-PIPELINE.pdf) ở root.
+Tiền đề: [TOPIC](TOPIC.md), [dữ liệu](DATA.md) và [đánh giá](EXPERIMENTS.md). [Pipeline CS406](Pipelines/CS406-PIPELINE.pdf) là PDF gốc, giữ nguyên nội dung và trình bày; chưa có code hoặc benchmark.
 
 | Giai đoạn | Input | Xử lý | Output |
 |---|---|---|---|
-| Tiền xử lý chung | Images, annotations, Cultural KB, manifest pin | Review links/quyền; group duplicates/source/entity; qrels; split trước fitting | Gallery IDs, context có nguồn, queries/qrels/group split |
-| Tiền xử lý DS201 | Question-image-answer candidates | Review aliases/QA paraphrase; không index answer val/test | QA split và VQA gold/normalization riêng |
-| Basic RAG | Query; DS201 thêm ảnh câu hỏi | Index/retrieve context gắn image ID, retrieval CPU trước | Ranked images/evidence; CS406 dừng tại đây |
-| VQA DS201 | Question + ảnh câu hỏi + evidence | Model cố định sau license/revision/resource gate | Answer/support hoặc từ chối |
-| mKG-RAG | Cùng gallery/query và train | Graph theo document, alignment; document recall → graph search/expansion | Ranked images/evidence; DS201 đưa vào cùng VQA model |
-| Metrics | Predictions + held-out qrels/gold/config | Retrieval chung, VQA DS201 riêng; paired cases/resources | Metric table, errors, CI và resource report |
+| Tiền xử lý | Images, annotations, Cultural KB, manifest pin | Review links/quyền; group duplicates/source/entity; review qrels và split trước fitting | Gallery IDs, context có nguồn, query/qrels/group split |
+| Basic RAG | Truy vấn tiếng Việt, gallery/context index, K | Retrieve/rank context gắn image ID; retrieval CPU trước | Ranked images, score, context và nguồn |
+| mKG-RAG | Cùng gallery/query, train và budget | Graph theo document, alignment; document recall → graph search/expansion → rank ảnh | Ranked images và graph evidence |
+| Metrics | Rankings + held-out qrels/config | Recall@K, MRR; nDCG@K khi qrels graded; paired cases/resources | Metric table, errors, CI và resource report |
 
-Giữ gallery/split/encoder/K/evidence budget; DS201 giữ model/prompt/decode. Kd=10/Kg=10/l=1 PAPER_REPORTED, chưa FINAL_USED. QM/SGG/model/resource HOLD; không cam kết VLM vừa 4 GB. Chưa có code.
+Giữ gallery/split/encoder/K/evidence budget giữa baseline và development. Kd=10/Kg=10/l=1 là PAPER_REPORTED, chưa FINAL_USED. Qrels, QM/SGG/model và compute còn HOLD; không có answer generation hay VQA scoring trong CS406. Phạm vi trả lời câu hỏi nằm ở repo [DS201](https://github.com/JH111334/DS201).
