@@ -1,6 +1,6 @@
 # Kế hoạch đánh giá CS406
 
-Theo [TOPIC](TOPIC.md) và [DATA](DATA.md), làm Basic RAG baseline trước mKG-RAG; metrics chưa chạy. Chỉ đánh giá truy xuất ảnh.
+Theo [TOPIC](../README.md#topic) và [DATA](DATA.md), làm Basic RAG baseline trước mKG-RAG; metrics chưa chạy. Chỉ đánh giá truy xuất ảnh.
 
 ## Contract retrieval
 

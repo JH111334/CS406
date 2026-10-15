@@ -68,7 +68,7 @@
   },
   "pipeline_pdfs": [
     {
-      "file": "../Documents/Pipelines/CS406-PIPELINE.pdf",
+      "file": "../CS406-PIPELINE.pdf",
       "sha256": "67def0514af8bd1ae90481b61302fd376732d1809917713a366d30c559c192ad",
       "status": "PROPOSED_DESIGN"
     }
