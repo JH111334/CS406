@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CS406 — payload minh họa của profile cs406",
+  "description": "Hợp đồng API đề xuất dùng tên ID chuẩn. Ví dụ ghép tay từ hàng ingest, điểm minh họa.",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "cs406"
+        },
+        "query_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query_text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "query_asset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "top_k": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gallery_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "text",
+            "image"
+          ]
+        }
+      },
+      "required": [
+        "profile",
+        "query_id",
+        "gallery_id",
+        "mode",
+        "top_k"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "mode": {
+              "const": "text"
+            }
+          },
+          "required": [
+            "query_text"
+          ],
+          "not": {
+            "required": [
+              "query_asset_id"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "mode": {
+              "const": "image"
+            }
+          },
+          "required": [
+            "query_asset_id"
+          ],
+          "not": {
+            "required": [
+              "query_text"
+            ]
+          }
+        }
+      ]
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "cs406"
+        },
+        "query_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gallery_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "asset_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "score": {
+                "type": "number"
+              },
+              "blob_uri": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_occurrences": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "doc_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "occurrence_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source_revision": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "section_key": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source_block_id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "doc_id",
+                    "occurrence_id",
+                    "source_revision",
+                    "section_key",
+                    "source_block_id"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "item_id",
+              "asset_id",
+              "rank",
+              "score",
+              "blob_uri",
+              "source_occurrences"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "profile",
+        "query_id",
+        "gallery_id",
+        "hits"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/result"
+    }
+  ]
+}

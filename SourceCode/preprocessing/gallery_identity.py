@@ -1,0 +1,202 @@
+
+"""Gán ID gallery và trích entity ứng viên từ dữ liệu nguồn."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import unicodedata
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _stable(prefix: str, *parts: str) -> str:
+    data = json.dumps(parts, ensure_ascii=False, separators=(",", ":")).encode()
+    return prefix + _digest(data)[:32]
+
+
+def _scoped(root: Path, name: str) -> Path:
+    path = (root / name).resolve()
+    if Path(name).is_absolute() or not path.is_relative_to(root.resolve()):
+        raise ValueError(f"PATH_OUTSIDE_BUNDLE {name}")
+    return path
+
+
+def _rows(root: Path, manifest: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    count = manifest["counts"][name]
+    filename = name + ".jsonl"
+    info = manifest["files"].get(filename)
+    if info is None:
+        if count != 0:
+            raise ValueError(f"MISSING_BUNDLE_FILE {filename}")
+        return []
+    data = _scoped(root, filename).read_bytes()
+    if _digest(data) != info["sha256"] or len(data) != info["bytes"]:
+        raise ValueError(f"BUNDLE_HASH_MISMATCH {filename}")
+    rows = [json.loads(line) for line in data.splitlines() if line.strip()]
+    if len(rows) != count:
+        raise ValueError(f"BUNDLE_COUNT_MISMATCH {filename}")
+    return rows
+
+
+def _alias_key(text: str) -> str:
+    return unicodedata.normalize("NFC", text.strip()).casefold()
+
+
+def _lexicon(data: bytes | None) -> tuple[dict[str, Any], ...]:
+    if data is None:
+        return ()
+    entries = json.loads(data)
+    if not isinstance(entries, list):
+        raise ValueError("INVALID_ENTITY_LEXICON")
+    seen: dict[str, str] = {}
+    identities = set()
+    for entry in entries:
+        entity_id, label, aliases = entry["entity_id"], entry["label"], entry["aliases"]
+        if not isinstance(entity_id, str) or not entity_id.strip() or entity_id in identities:
+            raise ValueError("DUPLICATE_OR_INVALID_ENTITY_ID")
+        if not isinstance(label, str) or not label.strip() or not isinstance(aliases, list):
+            raise ValueError("INVALID_ENTITY_LEXICON")
+        identities.add(entity_id)
+        for alias in [label, *aliases]:
+            if not isinstance(alias, str) or not alias.strip():
+                raise ValueError("INVALID_ENTITY_ALIAS")
+            key = _alias_key(alias)
+            if key in seen and seen[key] != entity_id:
+                raise ValueError(f"AMBIGUOUS_ENTITY_ALIAS {alias}")
+            seen[key] = entity_id
+    return tuple(entries)
+
+
+def _caption_mentions(text: str, lexicon: tuple[dict[str, Any], ...]) -> list[dict[str, Any]]:
+    result = {}
+    for entry in lexicon:
+        for alias in [entry["label"], *entry["aliases"]]:
+            alias = unicodedata.normalize("NFC", alias.strip())
+            for match in re.finditer(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", text, re.IGNORECASE):
+                key = (entry["entity_id"], match.start(), match.end())
+                result[key] = {
+                    "entity_id": entry["entity_id"], "label": entry["label"], "quote": match[0],
+                    "start": match.start(), "end": match.end(), "field": "caption",
+                    "role": "CAPTION_MENTION", "status": "CANDIDATE",
+                }
+    return sorted(result.values(), key=lambda row: (row["start"], row["end"], row["entity_id"]))
+
+
+def _unique(rows: list[dict[str, Any]], key: str) -> dict[str, dict[str, Any]]:
+    result = {row[key]: row for row in rows}
+    if len(result) != len(rows):
+        raise ValueError(f"DUPLICATE_SOURCE_KEY {key}")
+    return result
+
+
+def build_gallery(
+    bundle: Path, output: Path, lexicon_path: Path | None = None
+) -> dict[str, Any]:
+    """Gộp ảnh theo SHA-256 và giữ tất cả lần xuất hiện."""
+    if not (bundle / "READY").is_file() or (bundle / "FAILED").exists():
+        raise ValueError("BUNDLE_NOT_READY")
+    manifest_bytes = _scoped(bundle, "MANIFEST.json").read_bytes()
+    manifest = json.loads(manifest_bytes)
+    if manifest["schema_version"] != "semeval-v2.2":
+        raise ValueError("SOURCE_SCHEMA_MISMATCH")
+    source_sha = manifest["input_sha256"]
+    if not re.fullmatch(r"[0-9a-f]{64}", source_sha):
+        raise ValueError("INVALID_CANONICAL_SHA")
+    gallery_id = "crawl_" + _digest((source_sha + "unique-asset-v2").encode())[:24]
+    documents = _unique(_rows(bundle, manifest, "documents"), "doc_id")
+    assets = _unique(_rows(bundle, manifest, "image_assets"), "asset_id")
+    occurrences = _unique(_rows(bundle, manifest, "document_images"), "occurrence_id")
+    lexicon_bytes = lexicon_path.read_bytes() if lexicon_path else None
+    lexicon = _lexicon(lexicon_bytes)
+    subject_ids = {
+        _alias_key(alias): entry["entity_id"]
+        for entry in lexicon for alias in [entry["label"], *entry["aliases"]]
+    }
+    items: dict[str, dict[str, Any]] = {}
+    origin_by_asset: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for occurrence in occurrences.values():
+        asset_id = occurrence["asset_id"]
+        document = documents[occurrence["doc_id"]]
+        if asset_id not in assets:
+            raise ValueError("OCCURRENCE_ASSET_NOT_FOUND")
+        if not occurrence.get("source_block_id") or not occurrence.get("section_key"):
+            raise ValueError("OCCURRENCE_PROVENANCE_MISSING")
+        caption = unicodedata.normalize("NFC", occurrence.get("caption") or "")
+        title = unicodedata.normalize("NFC", document["title"])
+        source = document["source_key"]
+        if urlsplit(source).scheme not in {"https", "http"} or not urlsplit(source).hostname:
+            raise ValueError("INVALID_ARTICLE_SOURCE")
+        if not title.strip() or not document["source_revision"]:
+            raise ValueError("ARTICLE_PROVENANCE_MISSING")
+        entity = {
+            "entity_id": subject_ids.get(_alias_key(title)) or _stable("ent_", "article", source),
+            "label": title, "quote": title,
+            "start": 0, "end": len(title), "field": "title",
+            "role": "ARTICLE_SUBJECT", "status": "CANDIDATE",
+        }
+        origin_by_asset[asset_id].append({
+            **occurrence["metadata"],
+            "occurrence_id": occurrence["occurrence_id"], "doc_id": document["doc_id"],
+            "source_key": source, "source_revision": document["source_revision"],
+            "canonical_uri": document["metadata"]["canonical_uri"],
+            "section_key": occurrence["section_key"], "source_block_id": occurrence["source_block_id"],
+            "source_title_nfc": title, "source_caption_nfc": caption,
+            "entity_mentions": [entity, *_caption_mentions(caption, lexicon)],
+        })
+    for asset_id, origins in sorted(origin_by_asset.items()):
+        asset = assets[asset_id]
+        data = _scoped(bundle, asset["blob_uri"]).read_bytes()
+        sha = _digest(data)
+        if sha != asset["sha256"] or asset_id != "a_" + sha:
+            raise ValueError("GALLERY_ASSET_HASH_MISMATCH")
+        item_id = _stable("g_", gallery_id, asset_id)
+        items[item_id] = {
+            "item_id": item_id, "gallery_id": gallery_id, "asset_id": asset_id,
+            "sample_uid": sha, "relative_path": asset["blob_uri"], "source_split": "external",
+            "category": None, "is_searchable": False,
+            "metadata": {
+                "projection": "unique-asset-v2",
+                "source_occurrences": sorted(origins, key=lambda row: row["occurrence_id"]),
+            },
+        }
+    output.mkdir(parents=True, exist_ok=False)
+    try:
+        payload = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in items.values())
+        (output / "gallery_items.jsonl").write_bytes(payload.encode())
+        result = {
+            "gallery_id": gallery_id, "status": "draft", "schema_version": "cs406-v1.2",
+            "source_bundle_sha256": _digest(manifest_bytes), "source_canonical_sha256": source_sha,
+            "lexicon_sha256": _digest(lexicon_bytes) if lexicon_bytes is not None else None,
+            "input_holds": manifest["counts"]["holds"], "items": len(items),
+            "occurrences": len(occurrences),
+            "mentions": sum(len(o["entity_mentions"]) for rows in origin_by_asset.values() for o in rows),
+            "gallery_items_sha256": _digest(payload.encode()),
+        }
+        (output / "MANIFEST.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
+        (output / "READY").write_text("Draft gallery items complete.\n", encoding="utf8")
+        return result
+    except Exception:
+        (output / "FAILED").write_text("Use a fresh output directory.\n", encoding="utf8")
+        raise
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle", type=Path, required=True)
+    parser.add_argument("--lexicon", type=Path)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    print(json.dumps(build_gallery(args.bundle, args.out, args.lexicon)))
+
+
+if __name__ == "__main__":
+    main()

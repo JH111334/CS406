@@ -1,0 +1,23 @@
+{
+  "profile": "cs406",
+  "query_id": "example-cs406",
+  "gallery_id": "crawl_882c154bb972d8bd3da38981",
+  "hits": [
+    {
+      "item_id": "g_e2f3087c91889af911bbe23344b5ae6a",
+      "asset_id": "a_81105e0125dea285adf37286b18dfa1a3cdb1c73a1d8ea8e733f5b4454d4505b",
+      "rank": 1,
+      "score": 1.0,
+      "blob_uri": "blobs/81/81105e0125dea285adf37286b18dfa1a3cdb1c73a1d8ea8e733f5b4454d4505b.jpg",
+      "source_occurrences": [
+        {
+          "doc_id": "d_652522cb406a95a278e6df277d8e7188",
+          "occurrence_id": "o_636275cc600bd404f0930526eaa029e4",
+          "source_revision": "75688039",
+          "section_key": "sec_000",
+          "source_block_id": "blk_img_sec_000_000"
+        }
+      ]
+    }
+  ]
+}
