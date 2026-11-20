@@ -11,7 +11,7 @@ from typing import Union
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 
 def extract_hsv_histogram(
@@ -25,14 +25,16 @@ def extract_hsv_histogram(
     if isinstance(image_input, (str, Path)):
         img_bgr = cv2.imread(str(image_input))
         if img_bgr is None:
-            # Fallback PIL neu cv2 khong doc duoc duong dan tieng Viet hoac ky tu dac biet
-            pil_img = Image.open(image_input).convert("RGB")
+            # Fallback PIL voi seek(0) va exif_transpose cho MPO/EXIF
+            with Image.open(image_input) as raw_im:
+                raw_im.seek(0)
+                pil_img = ImageOps.exif_transpose(raw_im).convert("RGB")
             img_rgb = np.array(pil_img)
             img_hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
         else:
             img_hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
     elif isinstance(image_input, Image.Image):
-        img_rgb = np.array(image_input.convert("RGB"))
+        img_rgb = np.array(ImageOps.exif_transpose(image_input).convert("RGB"))
         img_hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
     elif isinstance(image_input, np.ndarray):
         if len(image_input.shape) == 2:
@@ -69,6 +71,8 @@ def extract_hsv_histogram(
 
 def extract_batch_features(
     image_paths: list[Union[str, Path]],
+    *,
+    fail_fast: bool = False,
 ) -> np.ndarray:
     """Trich xuat vector dac trung hang loat cho danh sach anh."""
     features = []
@@ -76,6 +80,8 @@ def extract_batch_features(
         try:
             vec = extract_hsv_histogram(path)
         except Exception:
+            if fail_fast:
+                raise
             vec = np.zeros(512, dtype=np.float32)
         features.append(vec)
     return np.vstack(features)

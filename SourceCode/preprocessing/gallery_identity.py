@@ -108,6 +108,8 @@ def build_gallery(
     manifest = json.loads(manifest_bytes)
     if manifest["schema_version"] != "semeval-v2.2":
         raise ValueError("SOURCE_SCHEMA_MISMATCH")
+    if manifest.get("ingest_mode", "byte_verified") != "byte_verified":
+        raise ValueError("METADATA_ONLY_BUNDLE_REQUIRES_REMOTE_BYTES")
     source_sha = manifest["input_sha256"]
     if not re.fullmatch(r"[0-9a-f]{64}", source_sha):
         raise ValueError("INVALID_CANONICAL_SHA")
@@ -156,7 +158,7 @@ def build_gallery(
         asset = assets[asset_id]
         data = _scoped(bundle, asset["blob_uri"]).read_bytes()
         sha = _digest(data)
-        if sha != asset["sha256"] or asset_id != "a_" + sha:
+        if sha != asset["sha256"] or asset_id not in {f"sha256:{sha}", f"a_{sha}"}:
             raise ValueError("GALLERY_ASSET_HASH_MISMATCH")
         item_id = _stable("g_", gallery_id, asset_id)
         items[item_id] = {
@@ -172,6 +174,17 @@ def build_gallery(
     try:
         payload = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in items.values())
         (output / "gallery_items.jsonl").write_bytes(payload.encode())
+        mpo_items = 0
+        exif_items = 0
+        derived_items = 0
+        for row in items.values():
+            occs = row["metadata"]["source_occurrences"]
+            if any((o.get("source_media") or {}).get("mpo_normalized") for o in occs):
+                mpo_items += 1
+            if any((o.get("source_media") or {}).get("exif_transposed") for o in occs):
+                exif_items += 1
+            if any((o.get("normalized_derivative") or {}).get("verified") for o in occs):
+                derived_items += 1
         result = {
             "gallery_id": gallery_id, "status": "draft", "schema_version": "cs406-v1.2",
             "source_bundle_sha256": _digest(manifest_bytes), "source_canonical_sha256": source_sha,
@@ -179,6 +192,11 @@ def build_gallery(
             "input_holds": manifest["counts"]["holds"], "items": len(items),
             "occurrences": len(occurrences),
             "mentions": sum(len(o["entity_mentions"]) for rows in origin_by_asset.values() for o in rows),
+            "asset_verification_summary": {
+                "mpo_normalized_items": mpo_items,
+                "exif_transposed_items": exif_items,
+                "derived_rgb_items": derived_items,
+            },
             "gallery_items_sha256": _digest(payload.encode()),
         }
         (output / "MANIFEST.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")

@@ -1,0 +1,89 @@
+{
+  "timestamp_utc": "2026-11-20T19:16:28.972025+00:00",
+  "scope": "CS406_RETRIEVAL_ONLY_POST_PATH_WIRING_40DOCS_BYTE_VERIFIED",
+  "verdict": "PASS_CS406_PATHS_INTEGRITY",
+  "checks": {
+    "gallery_identity_40docs_canonical_sha256_and_paths_valid": true,
+    "gallery_mpo_exif_derived_live_telemetry_nonzero": true,
+    "metadata_only_bundle_rejected_by_gallery_identity": true,
+    "hsv_fail_fast_extract_all_formats_incl_mpo_exif_webp": true,
+    "feature_index_npy_json_roundtrip_exact": true,
+    "search_engine_euclidean_cosine_euclidean_idempotent": true,
+    "vqa_entity_pipeline_mpo_exif_display_aligned": true,
+    "sqlite_metadata_db_all_columns_populated": true,
+    "search_engine_to_evidence_packager_roundtrip": true,
+    "entity_catalog_tamper_rejected": true
+  },
+  "telemetry": {
+    "gallery_manifest": {
+      "items": 475,
+      "occurrences": 496,
+      "mentions": 496,
+      "input_holds": 1449,
+      "asset_verification_summary": {
+        "mpo_normalized_items": 7,
+        "exif_transposed_items": 6,
+        "derived_rgb_items": 8
+      },
+      "gallery_items_sha256": "4645bb0392b0665e3212af64e39d008fac6afab99c71ca95d19cc72b78b400ad"
+    },
+    "stratified_feature_cohort": {
+      "selected_count": 40,
+      "mpo_covered": 7,
+      "exif_transposed_covered": 6,
+      "webp_covered": 2,
+      "png_covered": 6,
+      "jpeg_covered": 32
+    },
+    "entity_sqlite_roundtrip": {
+      "catalog_unique_assets": 2,
+      "catalog_entities_total": 2,
+      "sqlite_image_assets_rows": 2,
+      "sqlite_general_info_rows": 2,
+      "evidence_unique_entities_found": [
+        "Bánh chưng",
+        "Chùa Một Cột"
+      ]
+    }
+  },
+  "gates": {
+    "G0_SETUP_CONTRACT": "PASS",
+    "G1_IMPLEMENTATION_INTEGRATION": "PASS",
+    "G2_DATA_ADMISSION": "PASS_40DOCS_BYTE_VERIFIED__HOLD_FULL_VQA_AND_QRELS",
+    "G3_EFFECT_AUTHORIZATION": "PASS_LOCAL_READ_WRITE_ONLY",
+    "G4_MEASUREMENT": "PASS_SCOPED_40DOCS_CPU_RETRIEVAL_INTEGRITY"
+  },
+  "audit_coverage_matrix": {
+    "EXERCISED_PASS": [
+      "entity_catalog_tamper_rejected",
+      "feature_index_npy_json_roundtrip_exact",
+      "gallery_identity_40docs_canonical_sha256_and_paths_valid",
+      "gallery_mpo_exif_derived_live_telemetry_nonzero",
+      "hsv_fail_fast_extract_all_formats_incl_mpo_exif_webp",
+      "metadata_only_bundle_rejected_by_gallery_identity",
+      "search_engine_euclidean_cosine_euclidean_idempotent",
+      "search_engine_to_evidence_packager_roundtrip",
+      "sqlite_metadata_db_all_columns_populated",
+      "vqa_entity_pipeline_mpo_exif_display_aligned"
+    ],
+    "STATIC_READ_ONLY": [
+      "Documents/DECISIONS.md",
+      "Documents/DATA.md"
+    ],
+    "UNSCANNED_OR_SKIPPED_BRANCHES": [
+      "full_28505_vqa_images_directory_external_to_repo",
+      "qrels_and_gpu_dense_visual_retrieval_benchmark_on_hold"
+    ]
+  },
+  "backlog_p0_p1_remaining": [],
+  "source_sha256": {
+    "SourceCode/preprocessing/gallery_identity.py": "dc3c6477c4aaf893aa18b35e7e951b64c7f4ed3d38ed8c4752a1f8ab38fea7f4",
+    "SourceCode/preprocessing/vqa_entity_pipeline.py": "fabc17407a59ba50e471a124ff023dcc2db6f073946a155a428a67c0a0848704",
+    "SourceCode/preprocessing/prepare_metadata_db.py": "17fd4723101a7ad4215c0d1c513f4bbde02cc71820735518bdc3b1f02e347a30",
+    "SourceCode/features/extract_histogram.py": "9d874da8ed815634f1d964027a1826fac4412505c75aeae93057ee3dc9a1aa63",
+    "SourceCode/features/build_index.py": "31e7eb8e35257436c0ec6f728b5c0c7445b80c0fa228fba692bc282bd03c34fb",
+    "SourceCode/retrieval/search_engine.py": "f4fd54aae3860f4156b9bb9d58662a568ac6e3ed7995e237e328e4f22dce5f24",
+    "SourceCode/retrieval/entity_space.py": "79d110d3b6af0e241665abaa1f804018929a40873895727024525453375b261f",
+    "SourceCode/evidence/evidence_packager.py": "7dbf9d4e55b649db1ceaa28bd0729c68d0db1b6bc440ddffd38d4e7bbd6ae799"
+  }
+}

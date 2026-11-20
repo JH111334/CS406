@@ -284,5 +284,57 @@ class EntityPipelineTests(unittest.TestCase):
         self.assertEqual(canonicalizer.match_core_entity("Cảnh mua bán tại chợ nổi Cần Thơ"), "Chợ nổi Cần Thơ")
 
 
+
+    def test_mpo_exif_inspection_and_sqlite_metadata_roundtrip(self) -> None:
+        import io
+        import sqlite3
+        try:
+            from cs406_visual_retrieval.preprocessing.prepare_metadata_db import build_metadata_database
+            from cs406_visual_retrieval.preprocessing.vqa_entity_pipeline import _choose_safe_split, _inspect_image
+        except ImportError:
+            from preprocessing.prepare_metadata_db import build_metadata_database
+            from preprocessing.vqa_entity_pipeline import _choose_safe_split, _inspect_image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ds = root / "dataset"
+            out_dir = root / "catalog"
+            _build_fixture(ds)
+
+            # Add an MPO + EXIF Orientation=6 image
+            mpo_path = ds / "images" / "am_thuc" / "bánh_cuốn" / "mpo_exif6.jpg"
+            mpo_path.parent.mkdir(parents=True, exist_ok=True)
+            im1 = Image.new("RGB", (48, 32), (200, 100, 50))
+            im2 = Image.new("RGB", (24, 16), (100, 50, 25))
+            exif = Image.Exif()
+            exif[274] = 6
+            buf = io.BytesIO()
+            im1.save(buf, format="MPO", save_all=True, append_images=[im2], exif=exif.tobytes())
+            mpo_path.write_bytes(buf.getvalue())
+
+            w, h, mime, ok = _inspect_image(mpo_path)
+            self.assertTrue(ok)
+            self.assertEqual(mime, "image/jpeg")
+            self.assertEqual((w, h), (32, 48))
+
+            split = _choose_safe_split(set(), "sha256:" + ("a" * 64))
+            self.assertIn(split, ("train", "val", "test"))
+
+            build_cultural_entity_catalog(ds, out_dir, min_entity_support=1)
+            db_path = root / "metadata.db"
+            build_metadata_database(out_dir, db_path)
+
+            conn = sqlite3.connect(str(db_path))
+            cur = conn.cursor()
+            asset_rows = cur.execute("SELECT blob_uri, file_size FROM image_assets").fetchall()
+            info_rows = cur.execute("SELECT q1, a1, entities_str, relative_path FROM general_info WHERE a1 <> ''").fetchall()
+            conn.close()
+
+            self.assertEqual(len(asset_rows), 7)
+            self.assertTrue(all(uri and size > 0 for uri, size in asset_rows))
+            self.assertGreater(len(info_rows), 0)
+            self.assertTrue(all(rel for _, _, _, rel in info_rows))
+
+
 if __name__ == "__main__":
     unittest.main()

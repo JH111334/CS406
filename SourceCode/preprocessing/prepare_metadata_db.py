@@ -102,14 +102,15 @@ def build_metadata_database(
                 if not line.strip():
                     continue
                 d = json.loads(line)
+                file_sz = d.get("file_size") if d.get("file_size") is not None else d.get("byte_size", 0)
                 rows.append((
                     d.get("asset_id", ""),
                     d.get("sha256", ""),
-                    d.get("blob_uri", ""),
+                    d.get("blob_uri") or d.get("canonical_blob_uri") or "",
                     d.get("mime_type", "image/jpeg"),
-                    int(d.get("width", 0)),
-                    int(d.get("height", 0)),
-                    int(d.get("file_size", 0)),
+                    int(d.get("width") or 0),
+                    int(d.get("height") or 0),
+                    int(file_sz or 0),
                 ))
         cursor.executemany(
             "INSERT OR REPLACE INTO image_assets VALUES (?, ?, ?, ?, ?, ?, ?);",
@@ -127,13 +128,16 @@ def build_metadata_database(
                 d = json.loads(line)
                 aliases = d.get("aliases", [])
                 aliases_str = json.dumps(aliases, ensure_ascii=False) if isinstance(aliases, list) else str(aliases)
+                occ_val = d.get("occurrences")
+                if occ_val is None:
+                    occ_val = d.get("occurrence_count") if d.get("occurrence_count") is not None else d.get("unique_asset_count", 1)
                 rows.append((
                     d.get("entity_id", ""),
                     d.get("canonical_name", ""),
-                    d.get("category", "Uncategorized"),
+                    d.get("category") or d.get("primary_category") or d.get("entity_type") or "Uncategorized",
                     float(d.get("confidence", 1.0)),
                     aliases_str,
-                    int(d.get("occurrences", 1)),
+                    int(occ_val or 1),
                 ))
         cursor.executemany(
             "INSERT OR REPLACE INTO entities VALUES (?, ?, ?, ?, ?, ?);",
@@ -149,12 +153,14 @@ def build_metadata_database(
                 if not line.strip():
                     continue
                 d = json.loads(line)
+                sample_uids = d.get("source_sample_uids") or []
+                img_keys = d.get("source_image_keys") or []
                 rows.append((
                     d.get("item_id", ""),
                     d.get("asset_id", ""),
-                    d.get("sample_uid", ""),
-                    d.get("relative_path", ""),
-                    d.get("source_split", "train"),
+                    d.get("sample_uid") or (sample_uids[0] if sample_uids else ""),
+                    d.get("relative_path") or (img_keys[0] if img_keys else ""),
+                    d.get("source_split") or d.get("safe_group_split") or "train",
                     d.get("category", ""),
                     1 if d.get("is_searchable", True) else 0,
                 ))
@@ -176,8 +182,8 @@ def build_metadata_database(
                     d.get("item_id", ""),
                     d.get("entity_id", ""),
                     float(d.get("confidence", 1.0)),
-                    d.get("source", "unknown"),
-                    d.get("match_type", "exact"),
+                    d.get("source") or d.get("source_field") or "unknown",
+                    d.get("match_type") or d.get("role") or "exact",
                 ))
         cursor.executemany(
             "INSERT OR REPLACE INTO item_entity_links VALUES (?, ?, ?, ?, ?);",
@@ -193,21 +199,25 @@ def build_metadata_database(
                 if not line.strip():
                     continue
                 d = json.loads(line)
-                ents = d.get("entities", [])
-                ents_str = ", ".join(ents) if isinstance(ents, list) else str(ents)
+                ents = d.get("entities")
+                if not ents and d.get("primary_entity_name"):
+                    ents = [d["primary_entity_name"]]
+                ents = ents or []
+                ents_str = ", ".join(str(x) for x in ents) if isinstance(ents, list) else str(ents)
                 tags = d.get("tags", [])
-                tags_str = ", ".join(tags) if isinstance(tags, list) else str(tags)
+                tags_str = ", ".join(str(x) for x in tags) if isinstance(tags, list) else str(tags)
+                img_keys = d.get("source_image_keys") or []
                 rows.append((
                     d.get("item_id", ""),
                     d.get("asset_id", ""),
                     d.get("category", ""),
-                    d.get("q1", ""),
-                    d.get("a1", ""),
-                    d.get("q2", ""),
-                    d.get("a2", ""),
+                    d.get("q1") or d.get("q1_question") or "",
+                    d.get("a1") or d.get("q1_answer") or "",
+                    d.get("q2") or d.get("q2_question") or "",
+                    d.get("a2") or d.get("q2_answer") or "",
                     ents_str,
                     tags_str,
-                    d.get("relative_path", ""),
+                    d.get("relative_path") or (img_keys[0] if img_keys else ""),
                 ))
         cursor.executemany(
             "INSERT OR REPLACE INTO general_info VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",

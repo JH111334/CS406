@@ -95,3 +95,67 @@ class GalleryIdentityTest(unittest.TestCase):
             lexicon.write_text(json.dumps(entries), encoding="utf8")
             with self.assertRaisesRegex(ValueError, "AMBIGUOUS_ENTITY_ALIAS"):
                 build_gallery(root, root / "out", lexicon)
+
+    def test_canonical_sha256_prefix_metadata_only_gate_and_mpo_summary(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            asset = b"canonical-test-bytes"
+            (root / "image.jpg").write_bytes(asset)
+            digest = sha(asset)
+            aid = f"sha256:{digest}"
+            source = "https://vi.wikipedia.org/wiki/Mau"
+            rows = {
+                "documents": [
+                    {
+                        "doc_id": "doc:1",
+                        "source_revision": "1",
+                        "title": "Chùa Một Cột",
+                        "source_key": source,
+                        "metadata": {"canonical_uri": "source1"},
+                    }
+                ],
+                "image_assets": [{"asset_id": aid, "sha256": digest, "blob_uri": "image.jpg"}],
+                "document_images": [
+                    {
+                        "doc_id": "doc:1",
+                        "occurrence_id": "o_1",
+                        "asset_id": aid,
+                        "caption": "Chùa Một Cột",
+                        "section_key": "sec_000",
+                        "source_block_id": "img1",
+                        "metadata": {
+                            "source_media": {"mpo_normalized": True, "exif_transposed": True},
+                            "normalized_derivative": {"verified": True, "derived_sha256": "f" * 64},
+                        },
+                    }
+                ],
+            }
+            manifest = {
+                "schema_version": "semeval-v2.2",
+                "ingest_mode": "byte_verified",
+                "input_sha256": "a" * 64,
+                "counts": {"holds": 0},
+                "files": {},
+            }
+            for key, values in rows.items():
+                data = "".join(json.dumps(value) + "\n" for value in values).encode()
+                filename = key + ".jsonl"
+                (root / filename).write_bytes(data)
+                manifest["counts"][key] = len(values)
+                manifest["files"][filename] = {"bytes": len(data), "sha256": sha(data)}
+            (root / "MANIFEST.json").write_text(json.dumps(manifest), encoding="utf8")
+            (root / "READY").touch()
+
+            out = root / "gallery_ok"
+            res = build_gallery(root, out)
+            self.assertEqual(res["items"], 1)
+            self.assertEqual(
+                res["asset_verification_summary"],
+                {"mpo_normalized_items": 1, "exif_transposed_items": 1, "derived_rgb_items": 1},
+            )
+
+            # metadata_only bundle must fail-closed
+            manifest["ingest_mode"] = "metadata_only"
+            (root / "MANIFEST.json").write_text(json.dumps(manifest), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "METADATA_ONLY_BUNDLE_REQUIRES_REMOTE_BYTES"):
+                build_gallery(root, root / "gallery_blocked")

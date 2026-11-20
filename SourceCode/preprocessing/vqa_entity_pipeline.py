@@ -35,15 +35,25 @@ def _sha256_file(path: Path) -> tuple[str, int]:
 
 
 def _inspect_image(path: Path) -> tuple[int, int, str, bool]:
-    """Doc kich thuoc va dinh dang anh tu header ma khong nap toan bo pixel."""
+    """Giai ma khung anh dau va chuan hoa MPO MIME / kich thuoc hien thi EXIF."""
     guessed_mime, _ = mimetypes.guess_type(path.name)
     mime = guessed_mime or "application/octet-stream"
     try:
+        with path.open("rb") as head_f:
+            head = head_f.read(16)
         with Image.open(path) as img:
+            img.seek(0)
+            img.load()
             width, height = img.size
+            orient = img.getexif().get(274) if hasattr(img, "getexif") else None
+            if orient in (5, 6, 7, 8):
+                width, height = height, width
             fmt = (img.format or "").lower()
             if fmt:
-                mime = "image/jpeg" if fmt == "jpg" else f"image/{fmt}"
+                if fmt in ("jpg", "jpeg") or (fmt == "mpo" and head.startswith(b"\xff\xd8\xff")):
+                    mime = "image/jpeg"
+                else:
+                    mime = Image.MIME.get(img.format) or f"image/{fmt}"
             if width > 0 and height > 0:
                 return width, height, mime, True
     except (UnidentifiedImageError, OSError, ValueError):
@@ -102,7 +112,8 @@ def _choose_safe_split(upstream_splits: set[str], asset_id: str) -> str:
         return "val"
     if "train" in upstream_splits:
         return "train"
-    bucket = int(asset_id[2:10], 16) % 20
+    hex_part = asset_id.split(":", 1)[1] if ":" in asset_id else asset_id[2:]
+    bucket = int(hex_part[:8], 16) % 20
     if bucket < 14:
         return "train"
     if bucket < 17:

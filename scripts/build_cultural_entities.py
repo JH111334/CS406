@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -32,9 +33,9 @@ def main() -> int:
         "--dataset",
         type=Path,
         default=Path(
-            r"C:\Users\GF63\Documents\DS335-VLM-Research\Data\Viet-Cultural-VQA\cc8be7959e9667e9802053bc7f50677f70ea5730"
+            os.environ.get("VIET_CULTURAL_VQA_DIR", str(ROOT / "data" / "Viet-Cultural-VQA"))
         ),
-        help="Thu muc dataset Viet-Cultural-VQA da pin revision.",
+        help="Thu muc dataset Viet-Cultural-VQA da pin revision (hoac dat bien VIET_CULTURAL_VQA_DIR).",
     )
     parser.add_argument(
         "--out",
