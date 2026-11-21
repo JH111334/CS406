@@ -1,8 +1,4 @@
-"""Dong goi bang chung truy xuat (Evidence Packager) cho mo hinh Q&A.
-
-Tap hop cac anh Top-K, diem tuong dong, thong tin thuc the van hoa va cau hoi
-thanh goi Evidence Packet JSON de truyen cho mo hinh VLM hoac LLM tra loi cau hoi.
-"""
+"""Đóng gói ảnh Top-K, điểm tương đồng và thực thể văn hóa."""
 
 from __future__ import annotations
 
@@ -36,12 +32,8 @@ def package_retrieval_evidence(
             "distance": item.get("distance", 0.0),
             "category": meta.get("category", ""),
             "image_path": meta.get("image_path", ""),
-            "vqa_context": {
-                "question_1": meta.get("question_1", ""),
-                "answer_1": meta.get("answer_1", ""),
-                "question_2": meta.get("question_2", ""),
-                "answer_2": meta.get("answer_2", ""),
-            },
+            # Giữ trường tương thích khi SQLite có nhãn QA ngoài phạm vi retrieval.
+            "vqa_context": {},
             "cultural_entities": ents,
         })
 

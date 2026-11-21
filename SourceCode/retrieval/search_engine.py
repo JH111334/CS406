@@ -33,6 +33,8 @@ class ImageSearchEngine:
         metric: str = "euclidean",
     ) -> list[dict[str, Any]]:
         """Tim kiem Top-K anh tuong dong nhat voi vector truy van."""
+        if metric not in {"cosine", "euclidean"}:
+            raise ValueError(f"UNSUPPORTED_SEARCH_METRIC {metric}")
         query = query_vector.astype(np.float32).flatten()
 
         if metric == "cosine":

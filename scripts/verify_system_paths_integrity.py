@@ -36,7 +36,8 @@ def _sha256_bytes(data: bytes) -> str:
 
 
 def _sha256_file(path: Path) -> str:
-    return _sha256_bytes(path.read_bytes())
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _select_stratified_and_tail_blobs(
@@ -221,6 +222,10 @@ def _verify_sqlite_entity_roundtrip() -> tuple[dict[str, bool], dict[str, Any]]:
             "sqlite_metadata_db_all_columns_populated": sqlite_populated,
             "search_engine_to_evidence_packager_roundtrip": evidence_ok,
             "entity_catalog_tamper_rejected": tamper_rejected,
+            "retrieval_packet_excludes_qa_annotations": (
+                bool(hits[0]["metadata"].get("answer_1"))
+                and all(item["vqa_context"] == {} for item in packet["retrieved_evidence"])
+            ),
         }
         telemetry = {
             "catalog_unique_assets": summary["unique_assets"],
@@ -240,6 +245,9 @@ def run_verification(
     """Run full CS406 retrieval path-wiring, mismatch, and Illumination checks."""
     bundle_dir = bundle_dir.resolve()
     checks: dict[str, bool] = {}
+    bundle_manifest_path = bundle_dir / "MANIFEST.json"
+    bundle_manifest = json.loads(bundle_manifest_path.read_bytes())
+    bundle_counts = bundle_manifest["counts"]
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
@@ -251,7 +259,6 @@ def run_verification(
             for line in (gallery_out / "gallery_items.jsonl").read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        bundle_manifest = json.loads((bundle_dir / "MANIFEST.json").read_text(encoding="utf-8"))
         paths_ok = len(g_items) == bundle_manifest["counts"]["image_assets"] > 0
         for row in g_items:
             rel_p = (bundle_dir / row["relative_path"]).resolve()
@@ -265,12 +272,22 @@ def run_verification(
                 break
 
         g_summary = gallery_manifest.get("asset_verification_summary") or {}
-        checks["gallery_identity_40docs_canonical_sha256_and_paths_valid"] = paths_ok
-        checks["gallery_mpo_exif_derived_live_telemetry_nonzero"] = (
-            g_summary.get("mpo_normalized_items", 0) > 0
-            and g_summary.get("exif_transposed_items", 0) > 0
-            and g_summary.get("derived_rgb_items", 0) > 0
+        checks["gallery_identity_canonical_sha256_and_paths_valid"] = paths_ok
+        checks["gallery_preserves_bundle_counts_and_lineage"] = (
+            gallery_manifest["source_bundle_sha256"] == _sha256_file(bundle_manifest_path)
+            and gallery_manifest["occurrences"] == bundle_counts["document_images"]
+            and gallery_manifest["input_holds"] == bundle_counts["holds"]
         )
+        expected_summary = bundle_manifest.get("asset_verification_summary")
+        if expected_summary is not None:
+            checks["gallery_asset_telemetry_matches_bundle"] = all(
+                g_summary[gallery_key] == expected_summary[ingest_key]
+                for gallery_key, ingest_key in (
+                    ("mpo_normalized_items", "mpo_normalized_unique_assets"),
+                    ("exif_transposed_items", "exif_transposed_unique_assets"),
+                    ("derived_rgb_items", "derived_rgb_verified_unique_assets"),
+                )
+            )
 
         meta_bundle = tmp / "meta_only_bundle"
         meta_bundle.mkdir()
@@ -304,15 +321,25 @@ def run_verification(
         )
 
         engine = ImageSearchEngine(loaded_feats, loaded_ids)
-        r_euc_1 = engine.search(loaded_feats[0], top_k=5, metric="euclidean")
-        r_cos = engine.search(loaded_feats[0], top_k=5, metric="cosine")
-        r_euc_2 = engine.search(loaded_feats[0], top_k=5, metric="euclidean")
-        checks["search_engine_euclidean_cosine_euclidean_idempotent"] = (
-            r_euc_1[0]["item_id"] == loaded_ids[0]
-            and r_cos[0]["item_id"] == loaded_ids[0]
-            and r_euc_1 == r_euc_2
-            and r_euc_1[0]["distance"] <= 1e-4
-        )
+        mode_checks = []
+        for vector in loaded_feats:
+            r_euc_1 = engine.search(vector, top_k=5, metric="euclidean")
+            r_cos = engine.search(vector, top_k=5, metric="cosine")
+            r_euc_2 = engine.search(vector, top_k=5, metric="euclidean")
+            r_cos_2 = engine.search(vector, top_k=5, metric="cosine")
+            r_euc_3 = engine.search(vector, top_k=5, metric="euclidean")
+            mode_checks.append(
+                r_euc_1 == r_euc_2 == r_euc_3 and r_cos == r_cos_2
+                and r_euc_1[0]["distance"] <= 1e-4
+                and r_cos[0]["distance"] <= 1e-4
+            )
+        checks["search_engine_euclidean_cosine_euclidean_idempotent"] = bool(mode_checks) and all(mode_checks)
+        try:
+            engine.search(loaded_feats[0], metric="unsupported")
+        except ValueError as exc:
+            checks["unsupported_metric_rejected"] = str(exc).startswith("UNSUPPORTED_SEARCH_METRIC ")
+        else:
+            checks["unsupported_metric_rejected"] = False
 
     sqlite_checks, sqlite_telemetry = _verify_sqlite_entity_roundtrip()
     checks.update(sqlite_checks)
@@ -332,7 +359,9 @@ def run_verification(
 
     report = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "scope": "CS406_RETRIEVAL_ONLY_POST_PATH_WIRING_40DOCS_BYTE_VERIFIED",
+        "scope": "CS406_RETRIEVAL_ONLY_POST_PATH_WIRING_BYTE_VERIFIED",
+        "bundle_documents": bundle_counts["documents"],
+        "source_bundle_sha256": gallery_manifest["source_bundle_sha256"],
         "verdict": "PASS_CS406_PATHS_INTEGRITY" if all_pass else "FAIL",
         "checks": checks,
         "telemetry": {
@@ -346,6 +375,7 @@ def run_verification(
             },
             "stratified_feature_cohort": {
                 "selected_count": len(selected_assets),
+                "metric_cycles_per_vector": 2,
                 **cohort_breakdown,
             },
             "entity_sqlite_roundtrip": sqlite_telemetry,
@@ -353,9 +383,9 @@ def run_verification(
         "gates": {
             "G0_SETUP_CONTRACT": "PASS",
             "G1_IMPLEMENTATION_INTEGRATION": "PASS" if all_pass else "HOLD_INTEGRATION",
-            "G2_DATA_ADMISSION": "PASS_40DOCS_BYTE_VERIFIED__HOLD_FULL_VQA_AND_QRELS",
+            "G2_DATA_ADMISSION": "PASS_INPUT_BUNDLE_BYTE_VERIFIED__HOLD_RETRIEVAL_QRELS",
             "G3_EFFECT_AUTHORIZATION": "PASS_LOCAL_READ_WRITE_ONLY",
-            "G4_MEASUREMENT": "PASS_SCOPED_40DOCS_CPU_RETRIEVAL_INTEGRITY" if all_pass else "HOLD_RELEASE",
+            "G4_MEASUREMENT": "PASS_SCOPED_CPU_RETRIEVAL_INTEGRITY" if all_pass else "HOLD_RELEASE",
         },
         "audit_coverage_matrix": {
             "EXERCISED_PASS": sorted(k for k, v in checks.items() if v),
@@ -366,6 +396,7 @@ def run_verification(
             "UNSCANNED_OR_SKIPPED_BRANCHES": [
                 "full_28505_vqa_images_directory_external_to_repo",
                 "qrels_and_gpu_dense_visual_retrieval_benchmark_on_hold",
+                *([] if expected_summary is not None else ["upstream_asset_verification_summary_absent"]),
             ],
         },
         "backlog_p0_p1_remaining": [],

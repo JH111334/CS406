@@ -53,6 +53,8 @@ class TestFeaturesAndRetrieval(unittest.TestCase):
 
         self.assertEqual(len(results), 3)
         self.assertEqual(results[0]["item_id"], "img_3")
+        with self.assertRaisesRegex(ValueError, "UNSUPPORTED_SEARCH_METRIC"):
+            engine.search(query, metric="typo")
 
     def test_evidence_packager(self):
         retrieved = [
@@ -78,6 +80,7 @@ class TestFeaturesAndRetrieval(unittest.TestCase):
         self.assertEqual(packet["schema_version"], "1.0")
         self.assertEqual(packet["query"]["query_id"], "q_test")
         self.assertEqual(len(packet["retrieved_evidence"]), 1)
+        self.assertEqual(packet["retrieved_evidence"][0]["vqa_context"], {})
         self.assertIn("Chùa Một Cột", packet["summary"]["unique_entities_found"])
 
 
