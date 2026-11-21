@@ -241,18 +241,23 @@ def run_verification(
     *,
     bundle_dir: Path,
     out_report: Path | None = None,
+    expected_manifest_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Run full CS406 retrieval path-wiring, mismatch, and Illumination checks."""
     bundle_dir = bundle_dir.resolve()
     checks: dict[str, bool] = {}
     bundle_manifest_path = bundle_dir / "MANIFEST.json"
-    bundle_manifest = json.loads(bundle_manifest_path.read_bytes())
+    manifest_bytes = bundle_manifest_path.read_bytes()
+    manifest_sha256 = _sha256_bytes(manifest_bytes)
+    if expected_manifest_sha256 is not None and manifest_sha256 != expected_manifest_sha256:
+        raise ValueError("BUNDLE_MANIFEST_HASH_MISMATCH")
+    bundle_manifest = json.loads(manifest_bytes)
     bundle_counts = bundle_manifest["counts"]
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         gallery_out = tmp / "gallery"
-        gallery_manifest = build_gallery(bundle_dir, gallery_out)
+        gallery_manifest = build_gallery(bundle_dir, gallery_out, expected_manifest_sha256=manifest_sha256)
 
         g_items = [
             json.loads(line)
@@ -274,7 +279,7 @@ def run_verification(
         g_summary = gallery_manifest.get("asset_verification_summary") or {}
         checks["gallery_identity_canonical_sha256_and_paths_valid"] = paths_ok
         checks["gallery_preserves_bundle_counts_and_lineage"] = (
-            gallery_manifest["source_bundle_sha256"] == _sha256_file(bundle_manifest_path)
+            gallery_manifest["source_bundle_sha256"] == manifest_sha256
             and gallery_manifest["occurrences"] == bundle_counts["document_images"]
             and gallery_manifest["input_holds"] == bundle_counts["holds"]
         )
@@ -287,6 +292,16 @@ def run_verification(
                     ("exif_transposed_items", "exif_transposed_unique_assets"),
                     ("derived_rgb_items", "derived_rgb_verified_unique_assets"),
                 )
+            )
+
+        checks["gallery_manifest_pin_rejects_wrong_digest_without_output"] = False
+        wrong_output = tmp / "wrong_digest_gallery"
+        try:
+            wrong_digest = ("0" if manifest_sha256[0] != "0" else "1") + manifest_sha256[1:]
+            build_gallery(bundle_dir, wrong_output, expected_manifest_sha256=wrong_digest)
+        except ValueError as exc:
+            checks["gallery_manifest_pin_rejects_wrong_digest_without_output"] = (
+                str(exc) == "BUNDLE_MANIFEST_HASH_MISMATCH" and not wrong_output.exists()
             )
 
         meta_bundle = tmp / "meta_only_bundle"
@@ -345,6 +360,7 @@ def run_verification(
     checks.update(sqlite_checks)
 
     source_files = [
+        Path(__file__).resolve(),
         ROOT_DIR / "SourceCode" / "preprocessing" / "gallery_identity.py",
         ROOT_DIR / "SourceCode" / "preprocessing" / "vqa_entity_pipeline.py",
         ROOT_DIR / "SourceCode" / "preprocessing" / "prepare_metadata_db.py",
@@ -362,6 +378,7 @@ def run_verification(
         "scope": "CS406_RETRIEVAL_ONLY_POST_PATH_WIRING_BYTE_VERIFIED",
         "bundle_documents": bundle_counts["documents"],
         "source_bundle_sha256": gallery_manifest["source_bundle_sha256"],
+        "external_manifest_pin_verified": expected_manifest_sha256 is not None,
         "verdict": "PASS_CS406_PATHS_INTEGRITY" if all_pass else "FAIL",
         "checks": checks,
         "telemetry": {
@@ -399,7 +416,10 @@ def run_verification(
                 *([] if expected_summary is not None else ["upstream_asset_verification_summary_absent"]),
             ],
         },
-        "backlog_p0_p1_remaining": [],
+        "backlog_p0_p1_remaining": [
+            "P0_CANONICAL_AND_RIGHTS_FOR_EXTENDED_GALLERY",
+            "P1_QRELS_AND_DENSE_ENCODER_RESUME",
+        ],
         "source_sha256": source_sha256,
     }
 
@@ -413,9 +433,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle-dir", type=Path, required=True)
     parser.add_argument("--out-report", type=Path, default=None)
+    parser.add_argument("--manifest-sha256")
     args = parser.parse_args()
 
-    result = run_verification(bundle_dir=args.bundle_dir, out_report=args.out_report)
+    result = run_verification(
+        bundle_dir=args.bundle_dir, out_report=args.out_report, expected_manifest_sha256=args.manifest_sha256,
+    )
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["verdict"] == "PASS_CS406_PATHS_INTEGRITY" else 1
 

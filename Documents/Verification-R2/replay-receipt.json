@@ -1,0 +1,187 @@
+{
+  "project": "CS406",
+  "verdict": "PASS_PATCH_SCOPED",
+  "evidence_class": "LOCAL_CPU_REAL_SAMPLE_AND_SYNTHETIC_FIXTURE",
+  "source_base_commit": "82ae48cb8794048644c6c619dd3c855af619cc00",
+  "source_sha256": {
+    "SourceCode/preprocessing/gallery_identity.py": "489f82b56f7ed1bdd06cedc8ef2489edbf270f68e53a9205f5c188700f85dc41",
+    "scripts/verify_system_paths_integrity.py": "d07d0eb7fd35f394e4f1cb4493f798a5a7433da5fb09d7cbef199751f28da3e6"
+  },
+  "host": {
+    "os": "Windows",
+    "arch": "AMD64",
+    "python": "3.12.10",
+    "dependencies": {
+      "Pillow": "11.3.0",
+      "numpy": "2.3.1"
+    }
+  },
+  "gates": {
+    "G0": "PASS_INPUT_IDENTITY",
+    "G1": "PASS_CPU_CONSUMER_CHAIN",
+    "G2": "PASS_40DOC_BYTE_SCOPE__HOLD_EXTENDED_CANONICAL_AND_RIGHTS",
+    "G3": "LOCAL_CPU_AND_APPROVED_GIT",
+    "G4": "PASS_ENGINEERING_INTEGRITY__MODEL_GAIN_UNMEASURED"
+  },
+  "outputs": {
+    "cs40": {
+      "entrypoint": "scripts/verify_system_paths_integrity.py --manifest-sha256",
+      "exit_code": 0,
+      "raw_output_sha256": "8a8fffa009e1ebc049e77c9fc3427c6796fc15981cc2521e46beb1808e9dc751",
+      "witness": {
+        "timestamp_utc": "2026-11-21T15:27:07.347467+00:00",
+        "scope": "CS406_RETRIEVAL_ONLY_POST_PATH_WIRING_BYTE_VERIFIED",
+        "bundle_documents": 40,
+        "source_bundle_sha256": "5eddb718178cca3ab4ce89d4610d5f2f750db35c485cbcc2ca2ffaa39e54612c",
+        "external_manifest_pin_verified": true,
+        "verdict": "PASS_CS406_PATHS_INTEGRITY",
+        "checks": {
+          "gallery_identity_canonical_sha256_and_paths_valid": true,
+          "gallery_preserves_bundle_counts_and_lineage": true,
+          "gallery_asset_telemetry_matches_bundle": true,
+          "gallery_manifest_pin_rejects_wrong_digest_without_output": true,
+          "metadata_only_bundle_rejected_by_gallery_identity": true,
+          "hsv_fail_fast_extract_all_formats_incl_mpo_exif_webp": true,
+          "feature_index_npy_json_roundtrip_exact": true,
+          "search_engine_euclidean_cosine_euclidean_idempotent": true,
+          "unsupported_metric_rejected": true,
+          "vqa_entity_pipeline_mpo_exif_display_aligned": true,
+          "sqlite_metadata_db_all_columns_populated": true,
+          "search_engine_to_evidence_packager_roundtrip": true,
+          "entity_catalog_tamper_rejected": true,
+          "retrieval_packet_excludes_qa_annotations": true
+        },
+        "telemetry": {
+          "gallery_manifest": {
+            "items": 475,
+            "occurrences": 496,
+            "mentions": 496,
+            "input_holds": 1449,
+            "asset_verification_summary": {
+              "mpo_normalized_items": 7,
+              "exif_transposed_items": 6,
+              "derived_rgb_items": 8
+            },
+            "gallery_items_sha256": "4645bb0392b0665e3212af64e39d008fac6afab99c71ca95d19cc72b78b400ad"
+          },
+          "stratified_feature_cohort": {
+            "selected_count": 40,
+            "metric_cycles_per_vector": 2,
+            "mpo_covered": 7,
+            "exif_transposed_covered": 6,
+            "webp_covered": 2,
+            "png_covered": 6,
+            "jpeg_covered": 32
+          },
+          "entity_sqlite_roundtrip": {
+            "catalog_unique_assets": 2,
+            "catalog_entities_total": 2,
+            "sqlite_image_assets_rows": 2,
+            "sqlite_general_info_rows": 2,
+            "evidence_unique_entities_found": [
+              "Bánh chưng",
+              "Chùa Một Cột"
+            ]
+          }
+        },
+        "gates": {
+          "G0_SETUP_CONTRACT": "PASS",
+          "G1_IMPLEMENTATION_INTEGRATION": "PASS",
+          "G2_DATA_ADMISSION": "PASS_INPUT_BUNDLE_BYTE_VERIFIED__HOLD_RETRIEVAL_QRELS",
+          "G3_EFFECT_AUTHORIZATION": "PASS_LOCAL_READ_WRITE_ONLY",
+          "G4_MEASUREMENT": "PASS_SCOPED_CPU_RETRIEVAL_INTEGRITY"
+        },
+        "audit_coverage_matrix": {
+          "EXERCISED_PASS": [
+            "entity_catalog_tamper_rejected",
+            "feature_index_npy_json_roundtrip_exact",
+            "gallery_asset_telemetry_matches_bundle",
+            "gallery_identity_canonical_sha256_and_paths_valid",
+            "gallery_manifest_pin_rejects_wrong_digest_without_output",
+            "gallery_preserves_bundle_counts_and_lineage",
+            "hsv_fail_fast_extract_all_formats_incl_mpo_exif_webp",
+            "metadata_only_bundle_rejected_by_gallery_identity",
+            "retrieval_packet_excludes_qa_annotations",
+            "search_engine_euclidean_cosine_euclidean_idempotent",
+            "search_engine_to_evidence_packager_roundtrip",
+            "sqlite_metadata_db_all_columns_populated",
+            "unsupported_metric_rejected",
+            "vqa_entity_pipeline_mpo_exif_display_aligned"
+          ],
+          "STATIC_READ_ONLY": [
+            "Documents/DECISIONS.md",
+            "Documents/DATA.md"
+          ],
+          "UNSCANNED_OR_SKIPPED_BRANCHES": [
+            "full_28505_vqa_images_directory_external_to_repo",
+            "qrels_and_gpu_dense_visual_retrieval_benchmark_on_hold"
+          ]
+        },
+        "backlog_p0_p1_remaining": [
+          "P0_CANONICAL_AND_RIGHTS_FOR_EXTENDED_GALLERY",
+          "P1_QRELS_AND_DENSE_ENCODER_RESUME"
+        ],
+        "source_sha256": {
+          "scripts/verify_system_paths_integrity.py": "d07d0eb7fd35f394e4f1cb4493f798a5a7433da5fb09d7cbef199751f28da3e6",
+          "SourceCode/preprocessing/gallery_identity.py": "489f82b56f7ed1bdd06cedc8ef2489edbf270f68e53a9205f5c188700f85dc41",
+          "SourceCode/preprocessing/vqa_entity_pipeline.py": "fabc17407a59ba50e471a124ff023dcc2db6f073946a155a428a67c0a0848704",
+          "SourceCode/preprocessing/prepare_metadata_db.py": "17fd4723101a7ad4215c0d1c513f4bbde02cc71820735518bdc3b1f02e347a30",
+          "SourceCode/features/extract_histogram.py": "9d874da8ed815634f1d964027a1826fac4412505c75aeae93057ee3dc9a1aa63",
+          "SourceCode/features/build_index.py": "31e7eb8e35257436c0ec6f728b5c0c7445b80c0fa228fba692bc282bd03c34fb",
+          "SourceCode/retrieval/search_engine.py": "55fef284cb9bfbc5501d5cad53ed2ea0a422ebd9b79b3d5f00a4d36c615641ef",
+          "SourceCode/retrieval/entity_space.py": "79d110d3b6af0e241665abaa1f804018929a40873895727024525453375b261f",
+          "SourceCode/evidence/evidence_packager.py": "4bc404ac55049eb38fc134e9beb38e16c3660cc06c0110ddd77fc2ff1a13c9f2"
+        }
+      }
+    }
+  },
+  "negative_controls": {
+    "cs-rejected-pin": {
+      "exit_code": 1,
+      "reason": "BUNDLE_MANIFEST_HASH_MISMATCH",
+      "output_created": false
+    }
+  },
+  "unittest": {
+    "exit_code": 0,
+    "collected": 15,
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "raw_log_sha256": "50b6524871362d98d86773f174156faf460014ab6589fcd736fa6d18dd583b0f"
+  },
+  "audit_coverage_matrix": {
+    "EXERCISED_PASS": [
+      "entity_catalog_tamper_rejected",
+      "feature_index_npy_json_roundtrip_exact",
+      "gallery_asset_telemetry_matches_bundle",
+      "gallery_identity_canonical_sha256_and_paths_valid",
+      "gallery_manifest_pin_rejects_wrong_digest_without_output",
+      "gallery_preserves_bundle_counts_and_lineage",
+      "hsv_fail_fast_extract_all_formats_incl_mpo_exif_webp",
+      "metadata_only_bundle_rejected_by_gallery_identity",
+      "retrieval_packet_excludes_qa_annotations",
+      "search_engine_euclidean_cosine_euclidean_idempotent",
+      "search_engine_to_evidence_packager_roundtrip",
+      "sqlite_metadata_db_all_columns_populated",
+      "unsupported_metric_rejected",
+      "vqa_entity_pipeline_mpo_exif_display_aligned"
+    ],
+    "STATIC_READ_ONLY": [
+      "Documents/DATA.md",
+      "Documents/DECISIONS.md"
+    ],
+    "UNSCANNED_OR_SKIPPED_BRANCHES": [
+      "full_28505_vqa_images_directory_external_to_repo",
+      "qrels_and_gpu_dense_visual_retrieval_benchmark_on_hold",
+      "native_hook_runtime",
+      "cloud_deploy_billing_and_drive_publish"
+    ]
+  },
+  "backlog_p0_p1_remaining": [
+    "P0_FULL_CANONICAL_AND_RIGHTS",
+    "P1_QRELS_AND_DENSE_ENCODER_RESUME"
+  ],
+  "cross_project_manifest_sha256": "5eddb718178cca3ab4ce89d4610d5f2f750db35c485cbcc2ca2ffaa39e54612c",
+  "fixture_output_sha256": "5b6ecf8d731a3e80843bec3ca37ac9807756c6e266f5d4381a1412800678c818"
+}

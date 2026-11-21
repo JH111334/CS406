@@ -99,12 +99,15 @@ def _unique(rows: list[dict[str, Any]], key: str) -> dict[str, dict[str, Any]]:
 
 
 def build_gallery(
-    bundle: Path, output: Path, lexicon_path: Path | None = None
+    bundle: Path, output: Path, lexicon_path: Path | None = None, *, expected_manifest_sha256: str | None = None
 ) -> dict[str, Any]:
     """Gộp ảnh theo SHA-256 và giữ tất cả lần xuất hiện."""
     if not (bundle / "READY").is_file() or (bundle / "FAILED").exists():
         raise ValueError("BUNDLE_NOT_READY")
     manifest_bytes = _scoped(bundle, "MANIFEST.json").read_bytes()
+    manifest_sha256 = _digest(manifest_bytes)
+    if expected_manifest_sha256 is not None and manifest_sha256 != expected_manifest_sha256:
+        raise ValueError("BUNDLE_MANIFEST_HASH_MISMATCH")
     manifest = json.loads(manifest_bytes)
     if manifest["schema_version"] != "semeval-v2.2":
         raise ValueError("SOURCE_SCHEMA_MISMATCH")
@@ -187,7 +190,7 @@ def build_gallery(
                 derived_items += 1
         result = {
             "gallery_id": gallery_id, "status": "draft", "schema_version": "cs406-v1.2",
-            "source_bundle_sha256": _digest(manifest_bytes), "source_canonical_sha256": source_sha,
+            "source_bundle_sha256": manifest_sha256, "source_canonical_sha256": source_sha,
             "lexicon_sha256": _digest(lexicon_bytes) if lexicon_bytes is not None else None,
             "input_holds": manifest["counts"]["holds"], "items": len(items),
             "occurrences": len(occurrences),
@@ -211,9 +214,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--lexicon", type=Path)
+    parser.add_argument("--manifest-sha256")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(build_gallery(args.bundle, args.out, args.lexicon)))
+    result = build_gallery(args.bundle, args.out, args.lexicon, expected_manifest_sha256=args.manifest_sha256)
+    print(json.dumps(result))
 
 
 if __name__ == "__main__":

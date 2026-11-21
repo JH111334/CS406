@@ -1,0 +1,106 @@
+{
+  "timestamp_utc": "2026-11-21T15:26:50.057717+00:00",
+  "scope": "CS406_RETRIEVAL_ONLY_POST_PATH_WIRING_BYTE_VERIFIED",
+  "bundle_documents": 1,
+  "source_bundle_sha256": "e770a24cd25a74db14033c276638b077166846c99572e90e268518b799fd439e",
+  "external_manifest_pin_verified": true,
+  "verdict": "PASS_CS406_PATHS_INTEGRITY",
+  "checks": {
+    "gallery_identity_canonical_sha256_and_paths_valid": true,
+    "gallery_preserves_bundle_counts_and_lineage": true,
+    "gallery_asset_telemetry_matches_bundle": true,
+    "gallery_manifest_pin_rejects_wrong_digest_without_output": true,
+    "metadata_only_bundle_rejected_by_gallery_identity": true,
+    "hsv_fail_fast_extract_all_formats_incl_mpo_exif_webp": true,
+    "feature_index_npy_json_roundtrip_exact": true,
+    "search_engine_euclidean_cosine_euclidean_idempotent": true,
+    "unsupported_metric_rejected": true,
+    "vqa_entity_pipeline_mpo_exif_display_aligned": true,
+    "sqlite_metadata_db_all_columns_populated": true,
+    "search_engine_to_evidence_packager_roundtrip": true,
+    "entity_catalog_tamper_rejected": true,
+    "retrieval_packet_excludes_qa_annotations": true
+  },
+  "telemetry": {
+    "gallery_manifest": {
+      "items": 1,
+      "occurrences": 1,
+      "mentions": 1,
+      "input_holds": 0,
+      "asset_verification_summary": {
+        "mpo_normalized_items": 1,
+        "exif_transposed_items": 1,
+        "derived_rgb_items": 1
+      },
+      "gallery_items_sha256": "c2a2f2066cf8a1d12738c961df386ffdd5479c6f5571b418dfb598325bfba0b1"
+    },
+    "stratified_feature_cohort": {
+      "selected_count": 1,
+      "metric_cycles_per_vector": 2,
+      "mpo_covered": 1,
+      "exif_transposed_covered": 1,
+      "webp_covered": 0,
+      "png_covered": 0,
+      "jpeg_covered": 1
+    },
+    "entity_sqlite_roundtrip": {
+      "catalog_unique_assets": 2,
+      "catalog_entities_total": 2,
+      "sqlite_image_assets_rows": 2,
+      "sqlite_general_info_rows": 2,
+      "evidence_unique_entities_found": [
+        "Bánh chưng",
+        "Chùa Một Cột"
+      ]
+    }
+  },
+  "gates": {
+    "G0_SETUP_CONTRACT": "PASS",
+    "G1_IMPLEMENTATION_INTEGRATION": "PASS",
+    "G2_DATA_ADMISSION": "PASS_INPUT_BUNDLE_BYTE_VERIFIED__HOLD_RETRIEVAL_QRELS",
+    "G3_EFFECT_AUTHORIZATION": "PASS_LOCAL_READ_WRITE_ONLY",
+    "G4_MEASUREMENT": "PASS_SCOPED_CPU_RETRIEVAL_INTEGRITY"
+  },
+  "audit_coverage_matrix": {
+    "EXERCISED_PASS": [
+      "entity_catalog_tamper_rejected",
+      "feature_index_npy_json_roundtrip_exact",
+      "gallery_asset_telemetry_matches_bundle",
+      "gallery_identity_canonical_sha256_and_paths_valid",
+      "gallery_manifest_pin_rejects_wrong_digest_without_output",
+      "gallery_preserves_bundle_counts_and_lineage",
+      "hsv_fail_fast_extract_all_formats_incl_mpo_exif_webp",
+      "metadata_only_bundle_rejected_by_gallery_identity",
+      "retrieval_packet_excludes_qa_annotations",
+      "search_engine_euclidean_cosine_euclidean_idempotent",
+      "search_engine_to_evidence_packager_roundtrip",
+      "sqlite_metadata_db_all_columns_populated",
+      "unsupported_metric_rejected",
+      "vqa_entity_pipeline_mpo_exif_display_aligned"
+    ],
+    "STATIC_READ_ONLY": [
+      "Documents/DECISIONS.md",
+      "Documents/DATA.md"
+    ],
+    "UNSCANNED_OR_SKIPPED_BRANCHES": [
+      "full_28505_vqa_images_directory_external_to_repo",
+      "qrels_and_gpu_dense_visual_retrieval_benchmark_on_hold"
+    ]
+  },
+  "backlog_p0_p1_remaining": [
+    "P0_CANONICAL_AND_RIGHTS_FOR_EXTENDED_GALLERY",
+    "P1_QRELS_AND_DENSE_ENCODER_RESUME"
+  ],
+  "source_sha256": {
+    "scripts/verify_system_paths_integrity.py": "d07d0eb7fd35f394e4f1cb4493f798a5a7433da5fb09d7cbef199751f28da3e6",
+    "SourceCode/preprocessing/gallery_identity.py": "489f82b56f7ed1bdd06cedc8ef2489edbf270f68e53a9205f5c188700f85dc41",
+    "SourceCode/preprocessing/vqa_entity_pipeline.py": "fabc17407a59ba50e471a124ff023dcc2db6f073946a155a428a67c0a0848704",
+    "SourceCode/preprocessing/prepare_metadata_db.py": "17fd4723101a7ad4215c0d1c513f4bbde02cc71820735518bdc3b1f02e347a30",
+    "SourceCode/features/extract_histogram.py": "9d874da8ed815634f1d964027a1826fac4412505c75aeae93057ee3dc9a1aa63",
+    "SourceCode/features/build_index.py": "31e7eb8e35257436c0ec6f728b5c0c7445b80c0fa228fba692bc282bd03c34fb",
+    "SourceCode/retrieval/search_engine.py": "55fef284cb9bfbc5501d5cad53ed2ea0a422ebd9b79b3d5f00a4d36c615641ef",
+    "SourceCode/retrieval/entity_space.py": "79d110d3b6af0e241665abaa1f804018929a40873895727024525453375b261f",
+    "SourceCode/evidence/evidence_packager.py": "4bc404ac55049eb38fc134e9beb38e16c3660cc06c0110ddd77fc2ff1a13c9f2"
+  },
+  "evidence_class": "SYNTHETIC_CPU_FIXTURE"
+}

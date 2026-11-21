@@ -1,0 +1,26 @@
+CS406 R2
+Python 3.12, Windows, local CPU
+
+exit=0 | scripts/verify_system_paths_integrity.py --manifest-sha256 | PASS_CS406_PATHS_INTEGRITY | checks=14/14
+exit=1 | cs-rejected-pin | BUNDLE_MANIFEST_HASH_MISMATCH | output_created=false
+
+py -3.12 -m unittest discover -s tests -v
+test_boilerplate_and_noise_pruning (test_entity_pipeline.EntityPipelineTests.test_boilerplate_and_noise_pruning) ... ok
+test_end_to_end_dedup_normalization_and_retrieval (test_entity_pipeline.EntityPipelineTests.test_end_to_end_dedup_normalization_and_retrieval) ... ok
+test_min_support_prunes_singletons_and_majority_category_sets_type (test_entity_pipeline.EntityPipelineTests.test_min_support_prunes_singletons_and_majority_category_sets_type) ... ok
+test_mpo_exif_inspection_and_sqlite_metadata_roundtrip (test_entity_pipeline.EntityPipelineTests.test_mpo_exif_inspection_and_sqlite_metadata_roundtrip) ... ok
+test_tampered_jsonl_fails_closed (test_entity_pipeline.EntityPipelineTests.test_tampered_jsonl_fails_closed) ... ok
+test_vietnamese_diacritic_collision_and_generic_guard (test_entity_pipeline.EntityPipelineTests.test_vietnamese_diacritic_collision_and_generic_guard) ... ok
+test_evidence_packager (test_features_retrieval.TestFeaturesAndRetrieval.test_evidence_packager) ... ok
+test_extract_histogram_shape_and_norm (test_features_retrieval.TestFeaturesAndRetrieval.test_extract_histogram_shape_and_norm) ... ok
+test_index_save_and_load (test_features_retrieval.TestFeaturesAndRetrieval.test_index_save_and_load) ... ok
+test_search_engine_top_k (test_features_retrieval.TestFeaturesAndRetrieval.test_search_engine_top_k) ... ok
+test_ambiguous_alias_rejected (test_gallery_identity.GalleryIdentityTest.test_ambiguous_alias_rejected) ... ok
+test_canonical_sha256_prefix_metadata_only_gate_and_mpo_summary (test_gallery_identity.GalleryIdentityTest.test_canonical_sha256_prefix_metadata_only_gate_and_mpo_summary) ... ok
+test_same_asset_keeps_origins_and_exact_quotes (test_gallery_identity.GalleryIdentityTest.test_same_asset_keeps_origins_and_exact_quotes) ... ok
+test_tampered_image_rejected_before_writes (test_gallery_identity.GalleryIdentityTest.test_tampered_image_rejected_before_writes) ... ok
+test_merge_corrects_fallback_and_vetoes_noise (test_vision_merger.VisionEntityMergerTests.test_merge_corrects_fallback_and_vetoes_noise) ... ok
+Ran 15 tests in 1.620s
+OK
+cs40 | OpenCV Unicode path warnings=2 | Pillow fallback and HSV checks PASS
+csfixture | OpenCV Unicode path warnings=2 | Pillow fallback and HSV checks PASS
