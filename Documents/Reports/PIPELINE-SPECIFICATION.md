@@ -234,6 +234,6 @@ if uploaded_file and st.button("Tìm kiếm"):
 
 | Thứ tự thực hiện | Lệnh trong Terminal / PowerShell | Mục đích thực hiện |
 | :---: | :--- | :--- |
-| **Bước 1** | `py src/preprocessing/prepare_metadata_db.py` | Tạo bảng SQLite `metadata.db` tra cứu 2 câu hỏi đầu từ VQA JSON |
+| **Bước 1** | `py SourceCode/preprocessing/prepare_metadata_db.py <catalog-dir> <output.db>` | Tạo bảng SQLite `metadata.db` tra cứu 2 câu hỏi đầu từ VQA JSON |
 | **Bước 2** | `py src/features/build_index.py` | Tính 27.461 vector histogram 512 chiều và lưu ma trận `.npy` |
 | **Bước 3** | `streamlit run app.py` | Mở giao diện web tìm kiếm và demo kết quả trực tiếp |

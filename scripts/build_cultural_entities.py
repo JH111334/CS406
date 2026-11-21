@@ -40,7 +40,7 @@ def main() -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=ROOT / "artifacts" / "entity_catalog_v1",
+        required=True,
         help="Thu muc xuat cac bang JSONL va MANIFEST.",
     )
     parser.add_argument("--verify-only", action="store_true", help="Chi kiem tra catalog da ton tai.")

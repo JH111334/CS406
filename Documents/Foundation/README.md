@@ -30,4 +30,13 @@ py -3.12 -B -m preprocessing.gallery_identity --bundle <bundle-DS201> --out <new
 py -3.12 -B -m unittest discover -s tests -p test_gallery_identity.py -v
 ```
 
-[Tổng quan](CS406-Foundation.pdf) · [Bản Word](Foundation.docx) · [Crawl](Crawl/CS406-Crawl.pdf) · [Module](Module/CS406-Module.pdf) · [Schema](Schema/CS406-Schema.pdf) · [DDL](Schema/schema.sql) · [Phạm vi nhóm](../COLLABORATION.md)
+Catalog và SQLite dùng đầu vào và đầu ra chỉ định khi chạy.
+
+~~~powershell
+py -3.12 -B scripts/build_cultural_entities.py --dataset <dataset-dir> --out <catalog-dir>
+py -3.12 -B SourceCode/preprocessing/prepare_metadata_db.py <catalog-dir> <output.db>
+~~~
+
+Kaggle là tuyến tùy chọn. Lệnh launch cần thư mục stage và tệp kernel do người chạy chỉ định. Lệnh pull-merge cần đường dẫn catalog, kết quả raw và thư mục hợp nhất.
+
+[Tổng quan](CS406-Foundation.pdf) · [Crawl](Crawl/CS406-Crawl.pdf) · [Module](Module/CS406-Module.pdf) · [Schema](Schema/CS406-Schema.pdf) · [DDL](Schema/schema.sql) · [Phạm vi nhóm](../COLLABORATION.md)

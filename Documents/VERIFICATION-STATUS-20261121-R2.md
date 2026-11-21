@@ -2,6 +2,8 @@
 
 Phạm vi là truy xuất ảnh văn hóa và nhận bundle từ DS201. Tiền đề gồm [báo cáo R1](VERIFICATION-20261121.md), [hợp đồng gallery](Foundation/README.md) và [trạng thái DS201](https://github.com/JH111334/DS201/blob/main/Documents/VERIFICATION-STATUS-20261121-R2.md).
 
+Biên nhận R2 ghi hash theo [snapshot 3ea370f](https://github.com/JH111334/CS406/tree/3ea370fccb1270c0784f4ad5712c1701b6869dcb).
+
 ## Mismatch và kiểm tích hợp
 
 Gallery và verifier nhận SHA-256 manifest từ DS201. CLI với pin sai thoát 1, mã BUNDLE_MANIFEST_HASH_MISMATCH, trước khi ghi output. Verifier còn kiểm phản chứng tại chính gallery consumer. Kiểm lại metadata-only, catalog tamper, metric sai và nhãn QA trong Evidence Packet.

@@ -10,12 +10,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src"
+SRC = ROOT / "SourceCode"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from cs406_visual_retrieval.preprocessing.vision_entity_merger import merge_vision_entities  # noqa: E402
-from cs406_visual_retrieval.retrieval.entity_space import EntityCatalogIndex  # noqa: E402
+from preprocessing.vision_entity_merger import merge_vision_entities  # noqa: E402
+from retrieval.entity_space import EntityCatalogIndex  # noqa: E402
 
 IMAGE_DATASET_REF = "mnhlfuch/viet-cultural-vqa"
 LEXICON_DATASET_SLUG = "cs406-entity-lexicon-v1"
@@ -77,11 +77,11 @@ def prepare_and_push_dataset(catalog_dir: Path, stage_dir: Path) -> str:
     return ds_ref
 
 
-def push_kernels(shards: int, mode: str, batch_size: int, stage_dir: Path) -> list[str]:
+def push_kernels(shards: int, mode: str, batch_size: int, stage_dir: Path, kernel_script: Path) -> list[str]:
     """Day cac Kaggle T4 script kernels va tra ve danh sach kernel ref."""
     user = _kaggle_username()
     ds_ref = f"{user}/{LEXICON_DATASET_SLUG}"
-    src_script = (ROOT / "scripts" / "kaggle_kernels" / "extract_vision_entities_t4.py").read_text(encoding="utf-8")
+    src_script = kernel_script.read_text(encoding="utf-8")
 
     refs: list[str] = []
     for sid in range(shards):
@@ -182,19 +182,26 @@ def main() -> int:
     parser.add_argument("--mode", choices=("full", "audit_only"), default="full")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--skip-dataset", action="store_true", help="Khong upload lai dataset lexicon neu da ready.")
-    parser.add_argument("--catalog", type=Path, default=ROOT / "artifacts" / "entity_catalog_v1")
-    parser.add_argument("--stage-dir", type=Path, default=ROOT / "scratch" / "kaggle_stage")
-    parser.add_argument("--raw-out", type=Path, default=ROOT / "artifacts" / "kaggle_vision_raw")
-    parser.add_argument("--merged-out", type=Path, default=ROOT / "artifacts" / "entity_catalog_v2")
+    parser.add_argument("--catalog", type=Path)
+    parser.add_argument("--stage-dir", type=Path)
+    parser.add_argument("--kernel-script", type=Path)
+    parser.add_argument("--raw-out", type=Path)
+    parser.add_argument("--merged-out", type=Path)
     args = parser.parse_args()
 
     if args.action == "launch":
+        if args.stage_dir is None or (args.catalog is None and not args.skip_dataset):
+            parser.error("launch cần --stage-dir và --catalog khi tạo dataset")
+        if args.kernel_script is None or not args.kernel_script.is_file():
+            parser.error("launch cần --kernel-script trỏ đến tệp Python")
         if not args.skip_dataset:
             prepare_and_push_dataset(args.catalog, args.stage_dir)
-        push_kernels(args.shards, args.mode, args.batch_size, args.stage_dir)
+        push_kernels(args.shards, args.mode, args.batch_size, args.stage_dir, args.kernel_script)
     elif args.action == "status":
         check_status(args.shards)
     elif args.action == "pull-merge":
+        if args.catalog is None or args.raw_out is None or args.merged_out is None:
+            parser.error("pull-merge cần --catalog, --raw-out và --merged-out")
         pull_and_merge(args.shards, args.catalog, args.raw_out, args.merged_out)
     return 0
 

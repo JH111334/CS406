@@ -1,6 +1,6 @@
 """Xay dung database metadata SQLite tu cac bang JSONL thuc the van hoa.
 
-Doc cac file JSONL tu artifacts/entity_catalog_v2 va tao database
+Đọc catalog JSONL đã chỉ định và tạo database SQLite
 metadata.db voi cac chi muc ho tro truy van nhanh online.
 """
 
@@ -242,17 +242,17 @@ def build_metadata_database(
     return output_db_path
 
 
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Tạo SQLite từ catalog CS406 đã xuất.")
+    parser.add_argument("catalog", type=Path, help="Thư mục catalog JSONL")
+    parser.add_argument("output", type=Path, help="Đường dẫn SQLite đầu ra")
+    args = parser.parse_args()
+    if not (args.catalog / "MANIFEST.json").is_file() or not (args.catalog / "READY").is_file():
+        parser.error("Catalog phải có MANIFEST.json và READY")
+    print(build_metadata_database(args.catalog, args.output))
+
+
 if __name__ == "__main__":
-    import sys
-
-    base_dir = Path(__file__).resolve().parents[3]
-    cat_dir = base_dir / "artifacts" / "entity_catalog_v2"
-    out_path = base_dir / "Documents" / "DELIVER" / "database" / "metadata.db"
-    if len(sys.argv) > 1:
-        cat_dir = Path(sys.argv[1])
-    if len(sys.argv) > 2:
-        out_path = Path(sys.argv[2])
-
-    print(f"Building SQLite metadata from {cat_dir} -> {out_path}...")
-    res = build_metadata_database(cat_dir, out_path)
-    print(f"Metadata database successfully created at {res} ({res.stat().st_size / (1024*1024):.2f} MB)")
+    main()
