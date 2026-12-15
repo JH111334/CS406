@@ -1,8 +1,4 @@
-"""Trich xuat dac trung mau sac HSV Histogram 512 chieu.
-
-Chuyen anh RGB sang khong gian mau HSV, chia 8 bin cho moi kenh H, S, V
-va chuan hoa L1 de tao vector dac trung 512 chieu cho baseline retrieval.
-"""
+"""Trích xuất đặc trưng màu sắc HSV Histogram 512 chiều cho CS406 baseline."""
 
 from __future__ import annotations
 
@@ -14,40 +10,36 @@ import numpy as np
 from PIL import Image, ImageOps
 
 
+def _to_hsv_array(image_input: Union[str, Path, np.ndarray, Image.Image]) -> np.ndarray:
+    """Chuẩn hóa EXIF/MPO frame 0 và chuyển ảnh đầu vào sang không gian HSV."""
+    if isinstance(image_input, (str, Path)):
+        with Image.open(image_input) as raw_im:
+            raw_im.seek(0)
+            pil_img = ImageOps.exif_transpose(raw_im).convert("RGB")
+        return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2HSV)
+
+    if isinstance(image_input, Image.Image):
+        image_input.seek(0)
+        pil_img = ImageOps.exif_transpose(image_input).convert("RGB")
+        return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2HSV)
+
+    if isinstance(image_input, np.ndarray):
+        if image_input.ndim == 2:
+            img_bgr = cv2.cvtColor(image_input, cv2.COLOR_GRAY2BGR)
+            return cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
+        if image_input.ndim == 3 and image_input.shape[2] >= 3:
+            return cv2.cvtColor(image_input[:, :, :3], cv2.COLOR_RGB2HSV)
+        raise ValueError(f"Mảng ảnh không hợp lệ: shape={image_input.shape}")
+
+    raise ValueError(f"Định dạng ảnh không hỗ trợ: {type(image_input)}")
+
+
 def extract_hsv_histogram(
     image_input: Union[str, Path, np.ndarray, Image.Image],
     bins: tuple[int, int, int] = (8, 8, 8),
 ) -> np.ndarray:
-    """Tinh vector dac trung histogram mau HSV 512 chieu tu anh.
-
-    Chuyen anh sang HSV va tinh histogram 3D 8x8x8 bins, chuan hoa tong bang 1.
-    """
-    if isinstance(image_input, (str, Path)):
-        img_bgr = cv2.imread(str(image_input))
-        if img_bgr is None:
-            # Fallback PIL voi seek(0) va exif_transpose cho MPO/EXIF
-            with Image.open(image_input) as raw_im:
-                raw_im.seek(0)
-                pil_img = ImageOps.exif_transpose(raw_im).convert("RGB")
-            img_rgb = np.array(pil_img)
-            img_hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
-        else:
-            img_hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
-    elif isinstance(image_input, Image.Image):
-        img_rgb = np.array(ImageOps.exif_transpose(image_input).convert("RGB"))
-        img_hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
-    elif isinstance(image_input, np.ndarray):
-        if len(image_input.shape) == 2:
-            img_bgr = cv2.cvtColor(image_input, cv2.COLOR_GRAY2BGR)
-            img_hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
-        elif image_input.shape[2] == 3:
-            img_hsv = cv2.cvtColor(image_input, cv2.COLOR_RGB2HSV)
-        else:
-            img_hsv = cv2.cvtColor(image_input[:, :, :3], cv2.COLOR_RGB2HSV)
-    else:
-        raise ValueError(f"Dinh dang anh khong ho tro: {type(image_input)}")
-
-    # Tinh histogram 3 chieu [8, 8, 8] tren cac dai gia tri [0-180, 0-256, 0-256]
+    """Tính vector histogram HSV 512 chiều chuẩn hóa L1 (tổng bằng 1.0)."""
+    img_hsv = _to_hsv_array(image_input)
     hist = cv2.calcHist(
         [img_hsv],
         [0, 1, 2],
@@ -55,27 +47,22 @@ def extract_hsv_histogram(
         list(bins),
         [0, 180, 0, 256, 0, 256],
     )
-
-    # Lam phang thanh vector 512 chieu
     hist_vec = hist.flatten().astype(np.float32)
-
-    # Chuan hoa L1: tong gia tri vector bang 1.0
-    total = np.sum(hist_vec)
+    total = float(np.sum(hist_vec))
     if total > 1e-7:
-        hist_vec = hist_vec / total
-    else:
-        hist_vec = np.zeros_like(hist_vec)
-
-    return hist_vec
+        return hist_vec / total
+    return np.zeros_like(hist_vec)
 
 
 def extract_batch_features(
     image_paths: list[Union[str, Path]],
     *,
-    fail_fast: bool = False,
+    fail_fast: bool = True,
 ) -> np.ndarray:
-    """Trich xuat vector dac trung hang loat cho danh sach anh."""
-    features = []
+    """Trích xuất vector đặc trưng hàng loạt cho danh sách ảnh."""
+    if not image_paths:
+        return np.zeros((0, 512), dtype=np.float32)
+    features: list[np.ndarray] = []
     for path in image_paths:
         try:
             vec = extract_hsv_histogram(path)

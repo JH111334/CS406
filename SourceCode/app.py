@@ -1,103 +1,45 @@
-"""Ung dung minh hoa truy xuat anh va dong goi bang chung van hoa (Streamlit).
-
-Tich hop cong cu tim kiem anh theo dac trung mau HSV 512 chieu, tra cuu metadata
-tu co so du lieu SQLite va dong goi Evidence Packet cho mo hinh Q&A downstream.
-"""
-
-from __future__ import annotations
-
+"""Xem kết quả CS406 ngoại tuyến từ chỉ mục đã tạo."""
+import csv
 import json
-from pathlib import Path
+import os
 import sys
+from pathlib import Path
 
-import numpy as np
-from PIL import Image
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "SourceCode"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT))
+from SourceCode.gallery import load, retrieve  # noqa: E402
 
-from features.extract_histogram import extract_hsv_histogram
-from retrieval.search_engine import ImageSearchEngine
-from evidence.evidence_packager import package_retrieval_evidence
-
-
-def main() -> None:
-    st.set_page_config(page_title="CS406 Visual Retrieval", layout="wide")
-    st.title("CS406 — Hệ Thống Truy Xuất Ảnh Tương Đồng & Đóng Gói Bằng Chứng Văn Hóa")
-    st.caption("Kiến trúc phân tầng: Baseline HSV 512D + Evidence Packager cho mô hình VLM Q&A")
-
-    st.sidebar.header("Cấu Hình Truy Vấn")
-    top_k = st.sidebar.slider("Số lượng ảnh Top-K:", min_value=1, max_value=20, value=5)
-    metric = st.sidebar.selectbox("Độ đo khoảng cách:", ["euclidean", "cosine"])
-
-    uploaded_file = st.sidebar.file_uploader("Tải ảnh truy vấn (RGB):", type=["jpg", "jpeg", "png", "webp"])
-
-    col1, col2 = st.columns([1, 2])
-
-    with col1:
-        st.subheader("1. Ảnh Truy Vấn (Query Image)")
-        if uploaded_file is not None:
-            query_img = Image.open(uploaded_file).convert("RGB")
-            st.image(query_img, caption="Ảnh truy vấn đầu vào", use_container_width=True)
-
-            # Trich xuat dac trung HSV 512D
-            query_vec = extract_hsv_histogram(query_img)
-            st.success(f"Đã trích xuất vector đặc trưng HSV {len(query_vec)} chiều.")
-        else:
-            st.info("Vui lòng tải lên ảnh truy vấn từ thanh bên trái.")
-            query_vec = None
-
-    with col2:
-        st.subheader("2. Kết Quả Truy Xuất (Top-K Matches)")
-        if query_vec is not None:
-            # Demo minh hoa hoac goi search engine thuc te khi co index
-            st.write(f"Đang hiển thị {top_k} kết quả xếp hạng gần nhất theo khoảng cách {metric}:")
-
-            # Mock vi du khi chua nap file features.npy thuc
-            mock_results = [
-                {
-                    "rank": i + 1,
-                    "item_id": f"img_cultural_{i+1:04d}",
-                    "distance": round(0.12 * (i + 1), 4),
-                    "similarity_score": round(max(0.0, 1.0 - 0.12 * (i + 1)), 4),
-                    "metadata": {
-                        "category": "Di tích & Danh thắng",
-                        "question_1": "Địa điểm văn hóa trong hình là gì?",
-                        "answer_1": "Chùa Một Cột, Hà Nội",
-                        "question_2": "Kiến trúc này được xây dựng vào triều đại nào?",
-                        "answer_2": "Triều Lý (năm 1049)",
-                        "entities": ["Chùa Một Cột", "Hà Nội", "Nhà Lý"],
-                        "image_path": f"data/images/img_{i+1:04d}.jpg",
-                    },
-                }
-                for i in range(top_k)
-            ]
-
-            for item in mock_results:
-                with st.expander(f"Rank #{item['rank']} — ID: {item['item_id']} (Score: {item['similarity_score']})"):
-                    st.write(f"**Danh mục:** {item['metadata']['category']}")
-                    st.write(f"**Thực thể:** {', '.join(item['metadata']['entities'])}")
-                    st.write(f"**VQA Q1:** {item['metadata']['question_1']} → *{item['metadata']['answer_1']}*")
-                    st.write(f"**VQA Q2:** {item['metadata']['question_2']} → *{item['metadata']['answer_2']}*")
-
-            st.subheader("3. Gói Bằng Chứng (Evidence Packet JSON)")
-            packet = package_retrieval_evidence(
-                query_id="user_query_session",
-                query_text="Truy vấn hình ảnh văn hóa",
-                retrieved_items=mock_results,
-                top_k=top_k,
-            )
-            st.json(packet)
-            st.download_button(
-                label="Tải xuống Evidence Packet JSON",
-                data=json.dumps(packet, ensure_ascii=False, indent=2),
-                file_name="evidence_packet.json",
-                mime="application/json",
-            )
-
-
-if __name__ == "__main__":
-    main()
+st.set_page_config(page_title="CS406 · Tìm ảnh", layout="wide")
+st.title("Tìm ảnh theo màu")
+gallery, study = st.tabs(["Kho ảnh", "Truy xuất đoạn văn"])
+with study:
+    st.caption("Vi-WIT-M2KR · 1.000 truy vấn, 50.000 đoạn văn. Các điểm này chỉ áp dụng cho văn bản.")
+    with (ROOT / "experiment/retrieval/stage1_viwit_summary.csv").open(encoding="utf-8-sig") as stream:
+        st.table([{"Bộ mã hóa": r["system"], "Recall@10": f"{float(r['recall@10']):.2%}",
+                   "MRR@10": r["mrr@10"]} for r in csv.DictReader(stream)])
+with gallery:
+    try:
+        folder = Path(os.environ["CS406_IMAGES"])
+        index = Path(os.environ["CS406_INDEX"])
+        engine, files = load(folder, index)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        st.warning(f"Chưa đọc được chỉ mục CS406. {exc}")
+        st.stop()
+    options: list[str] = list(files)
+    key = st.selectbox("Ảnh truy vấn", options, format_func=files.__getitem__)
+    if key is None:
+        st.stop()
+    metric = st.radio("Khoảng cách", ["euclidean", "cosine"], horizontal=True)
+    k = int(st.number_input("Số ảnh", 1, min(12, len(files)-1), min(3, len(files)-1)))
+    packet = retrieve(engine, files, key, metric, k)
+    left, right = st.columns([1, 2])
+    left.image(str(folder / files[key]), caption=files[key])
+    for i, hit in enumerate(packet["retrieved_evidence"]):
+        if i % 3 == 0:
+            cols = right.columns(3)
+        cols[i % 3].image(str(folder / hit["image_path"]),
+                          caption=f"{hit['rank']}. {hit['image_path']} · d = {hit['distance']:.4f}")
+    st.caption(f"HSV 512 · L1 · {len(files)} ảnh · SHA-256 {key}")
+    st.download_button("Tải kết quả", json.dumps(packet, ensure_ascii=False), "cs406.json")

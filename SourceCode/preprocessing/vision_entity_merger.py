@@ -235,9 +235,8 @@ def merge_vision_entities(
     entity_occ_counts: Counter[str] = Counter()
 
     occ_by_asset: dict[str, int] = {a["asset_id"]: int(a.get("duplicate_count") or 1) for a in assets_raw}
-    asset_cat_by_item = {g["item_id"]: g.get("category") or "" for g in gallery_raw}
 
-    stats = Counter()
+    stats: Counter[str] = Counter()
     merged_links: list[dict[str, Any]] = []
     merged_gallery: list[dict[str, Any]] = []
     merged_general: list[dict[str, Any]] = []

@@ -47,3 +47,6 @@ Keys/
 *.webp
 .DS_Store
 Thumbs.db
+
+/local-index/
+/photos/
