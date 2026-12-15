@@ -11,7 +11,7 @@ Dữ liệu cho [truy xuất ảnh văn hóa Việt Nam](../README.md#topic). Ca
 | Kiểm kê Hub | 28.523 file; 28.505 ảnh; 12.920.176.643 byte |
 | Payload mirror | 28.520 file; 28.505 ảnh; 12.920.147.074 byte; bỏ loader Python, README và .gitattributes |
 | Đóng gói | [25 ZIP shard](BUNDLES.json) dưới 512 MiB/gói; tổng 12.924.980.008 byte |
-| Integrity | Local checksum khớp nguồn; toàn bộ byte remote cả hai repo khớp SHA-256/size, 0 mismatch |
+| Integrity | Bản cục bộ khớp nguồn. Cả 25 gói trên kho CS406 đều khớp kích thước và SHA-256 với bản kê. |
 | Trùng ảnh chính xác | 27.461 SHA-256 khác nhau; 1.044 file ảnh trùng byte |
 | Near-duplicate thị giác | NOT_RUN |
 | Review | Codex kiểm nguồn và byte; người review nhãn chưa phân công |
