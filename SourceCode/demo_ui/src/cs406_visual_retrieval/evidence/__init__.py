@@ -1,4 +1,4 @@
-"""Evidence package module for DS201."""
+"""Evidence package module for CS406."""
 
 from .evidence_packager import EvidencePackager
 

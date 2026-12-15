@@ -1,4 +1,4 @@
-"""DS201 research scaffold; no benchmark claim."""
+"""CS406 visual retrieval components."""
 
 from .contracts import TemporalHit, TemporalQuery
 

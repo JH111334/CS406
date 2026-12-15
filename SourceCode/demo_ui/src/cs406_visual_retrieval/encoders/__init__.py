@@ -1,4 +1,4 @@
-"""Multimodal and text encoders for DS201."""
+"""Multimodal and text encoders for CS406."""
 
 from .text_encoder import BM25Indexer, DenseTextEncoder
 from .visual_encoder import DenseVisualEncoder, HSVHistogramEncoder

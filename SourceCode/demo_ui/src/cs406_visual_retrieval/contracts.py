@@ -1,4 +1,4 @@
-"""Input and output contracts for DS201."""
+"""Input and output contracts for CS406."""
 
 from __future__ import annotations
 

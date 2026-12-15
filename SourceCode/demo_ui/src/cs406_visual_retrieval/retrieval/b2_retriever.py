@@ -127,7 +127,7 @@ class B2Result:
     exclude_exact_self_match: bool
     image_hits: list[ImageHit]
     document_hits: list[DocumentHit]
-    schema_version: str = "ds201-retrieval-handoff-v1"
+    schema_version: str = "cs406-retrieval-handoff-v1"
     ranking_origin: str = "retriever"
 
     def to_dict(self) -> dict:

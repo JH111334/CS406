@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 import numpy as np
 
+from ..versions import matches_version
 from ..contracts import DocumentCandidate, TextUnitHit
 from .b2_index import (
     SIGLIP,
@@ -34,7 +35,7 @@ from .b2_index import (
 from .b2_retriever import B2Result
 
 PREFIX = "embedding_data/"
-SCHEMA = "ds201-b2-handoff-index-v1"
+SCHEMA = "cs406-b2-handoff-index-v1"
 PROOF = "CACHE-PROVENANCE-PROOF-BGE-SIGLIP.md"
 PAYLOADS = {"image.npy", "text.npy", "image_ids.json", "image_source_rows.json", "text_ids.json"}
 
@@ -305,7 +306,7 @@ def load_wiki40_handoff(corpus_zip: Path, index_dir: Path) -> B2Index:
     raw = (index_dir / "b2_handoff_manifest.json").read_bytes()
     spec = json.loads(raw)
     require(
-        spec["schema_version"] == SCHEMA
+        matches_version(spec["schema_version"], SCHEMA)
         and spec["usage"] == "cache_replay_only"
         and spec["scope"] == "wiki40"
         and spec["catalog_sha256"] == catalog.catalog_sha256

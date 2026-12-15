@@ -10,6 +10,7 @@ from hashlib import file_digest
 from pathlib import Path
 from zipfile import ZipFile
 
+from ..versions import matches_version
 from ..retrieval.b2_index import (
     CLEAN,
     GRAPH,
@@ -130,7 +131,7 @@ class B2Graph:
             require(
                 decision["versions"]["corpus"] == catalog.release
                 and decision["versions"]["model"] == "RULES_ONLY"
-                and decision["versions"]["rules"] == "ds201-edge-rules-v1.0"
+                and matches_version(decision["versions"]["rules"], "cs406-edge-rules-v1.0")
                 and section_key in catalog.sections
                 and section_key == scope(citation)
                 and all(

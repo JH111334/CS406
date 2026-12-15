@@ -12,4 +12,4 @@ Cùng encoder/gallery/evidence budget; ablate từng thành phần graph. Chấm
 
 Group exact/near-duplicates và source/entity trước split; preprocessing học chỉ fit train. Nếu tạo query từ QA, group paraphrase trước split; answer val/test không vào index/graph/tuning. Test không chọn cấu hình. Ghi config/data/code/evaluator hash, latency, invalid và RAM/VRAM peak. Retrieval CPU trước; graph sau resource gate. Qrels/split/model/compute HOLD.
 
-CS406 không chấm Normalized EM/Token F1 hoặc sinh answer. VQA gold/scorer thuộc [DS201](https://github.com/JH111334/DS201); không gộp metric hoặc kết quả hai môn.
+CS406 không chấm Normalized EM/Token F1 hoặc sinh answer.

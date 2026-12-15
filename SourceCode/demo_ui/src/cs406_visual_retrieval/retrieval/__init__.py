@@ -1,4 +1,4 @@
-"""Retrieval module for DS201."""
+"""Retrieval module for CS406."""
 
 from .contracts import Retriever
 from .document_ranker import DocumentRanker

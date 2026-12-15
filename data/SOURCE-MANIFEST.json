@@ -59,17 +59,15 @@
   "local_payload_removed": false,
   "mirror_receipt": "MIRROR-RECEIPT.json",
   "course_roles": {
-    "CS406": "image_retrieval_only",
-    "DS201": "image_retrieval_and_vqa"
+    "CS406": "image_retrieval_only"
   },
   "evaluation_roles": {
-    "retrieval_qrels": "HOLD_NOT_REVIEWED",
-    "vqa_gold": "DS201_ONLY_HOLD"
+    "retrieval_qrels": "HOLD_NOT_REVIEWED"
   },
   "pipeline_pdfs": [
     {
-      "file": "../CS406-PIPELINE.pdf",
-      "sha256": "67def0514af8bd1ae90481b61302fd376732d1809917713a366d30c559c192ad",
+      "file": "../Documents/Pipelines/CS406-PIPELINE.pdf",
+      "sha256": "5f1e37414f4e40ee3b5a34cd3260734c33427862006040aca2f858e34d9e9316",
       "status": "PROPOSED_DESIGN"
     }
   ]

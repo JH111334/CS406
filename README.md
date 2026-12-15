@@ -11,13 +11,13 @@ python -m SourceCode.gallery $env:CS406_IMAGES $env:CS406_INDEX
 python -m streamlit run SourceCode/app.py
 ~~~
 
-Để tái lập ví dụ Tuồng, cài PyMuPDF và chạy python -m scripts.replay_stage DS201_Presentation.pdf với [PDF nhóm tại 14d02b1](https://github.com/JH111334/DS201/blob/14d02b168c8dbc0bd9ec196f558e02b03eaa0273/report/DS201_Presentation.pdf). Ảnh 196 là truy vấn, ảnh 93 là Hát Xoan và ảnh 195 là Tuồng. Kết quả chỉ minh họa giới hạn của màu trên bảy ảnh.
+Để tái lập ví dụ Tuồng, cài PyMuPDF và chạy `python -m scripts.replay_stage <tệp-PDF-nguồn>`. Tệp cần có ảnh truy vấn 196, ảnh Hát Xoan 93 và ảnh Tuồng 195 theo chỉ số đối tượng PDF. Kết quả minh họa giới hạn của màu trên bảy ảnh.
 
-Chọn một ảnh đã lập chỉ mục. Hệ thống loại bản trùng byte, kiểm SHA-256 và trả về ảnh, đường dẫn tương đối và khoảng cách. Khoảng cách nhỏ hơn biểu thị ảnh gần hơn. Giao diện này không dùng bộ sinh. Thư mục demo_ui giữ bản VCQA cũ để đối chiếu. Bảng [Vi-WIT](experiment/retrieval/stage1_viwit_summary.csv) từ DS201 14d02b1 đo truy xuất đoạn văn. Chưa có qrels để chấm kho ảnh.
+Chọn một ảnh đã lập chỉ mục. Hệ thống loại bản trùng byte, kiểm SHA-256 và trả về ảnh, đường dẫn tương đối và khoảng cách. Khoảng cách nhỏ hơn biểu thị ảnh gần hơn. Giao diện này không dùng bộ sinh. Thư mục demo_ui giữ bản VCQA cũ để đối chiếu. Bảng [Vi-WIT](experiment/retrieval/stage1_viwit_summary.csv) đo truy xuất đoạn văn. Chưa có qrels để chấm kho ảnh.
 
 Tìm và xếp hạng ảnh văn hóa Việt Nam theo truy vấn tiếng Việt, trả về image ID, score và bằng chứng có nguồn. Repo làm việc chung của **JH111334, khanghl và Minh Phạm**.
 
-[Pipeline CS406](CS406-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
+[Pipeline CS406](Documents/Pipelines/CS406-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
 
 <a id="topic"></a>
 
@@ -33,9 +33,8 @@ Tìm và xếp hạng ảnh văn hóa Việt Nam theo truy vấn tiếng Việt,
 2. **Development:** adaptation mKG-RAG sau baseline. Truy xuất document → tìm/mở rộng trên graph → xếp hạng ảnh.
 3. **Đánh giá:** giữ cùng split, encoder và evidence budget; chi tiết ở [EXPERIMENTS](Documents/EXPERIMENTS.md).
 
-Pipeline là **thiết kế đề xuất, chưa đánh giá thực nghiệm**. Qrels/split/model/compute còn HOLD; nhãn VQA không tự là gold truy xuất. Không đưa đáp án validation/test vào index hoặc graph. Nhánh VQA thuộc repo DS201, không là pipeline thứ hai của CS406.
+Pipeline là **thiết kế đề xuất, chưa đánh giá thực nghiệm**. Qrels/split/model/compute còn HOLD; nhãn VQA không tự là gold truy xuất. Không đưa đáp án validation/test vào index hoặc graph.
 
-Chỉ giữ PDF đúng môn, nguyên byte và trình bày đã chốt. Repo đồng hành [DS201](https://github.com/JH111334/DS201) tách riêng; dùng chung quyết định về dữ liệu/protocol khi phù hợp, không gộp output hoặc metric hai môn.
 
 ## Kiến trúc thư mục
 

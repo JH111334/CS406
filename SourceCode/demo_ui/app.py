@@ -18,12 +18,12 @@ ROOT = Path(os.environ.get("VCQA_DATA_ROOT", HERE.parents[1])).expanduser().reso
 if str(HERE / "src") not in sys.path:
     sys.path.insert(0, str(HERE / "src"))
 
-from ds201_temporal_learning.ui.live_retrieval import (
+from cs406_visual_retrieval.ui.live_retrieval import (
     ImageRanking, LiveRetrievalHit, LiveRetrievalWorkspace,
     load_live_retrieval_workspace, search_images,
 )
 
-from ds201_temporal_learning.ui.demo_context import QuestionContext, load_edges, select_context
+from cs406_visual_retrieval.ui.demo_context import QuestionContext, load_edges, select_context
 
 QUESTIONS = {
     "Vịnh Hạ Long": "Hòn Đỉnh Hương được in trên tờ tiền nào?",

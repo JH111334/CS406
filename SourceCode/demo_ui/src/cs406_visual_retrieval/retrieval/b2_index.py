@@ -15,6 +15,7 @@ from zipfile import ZipFile
 import numpy as np
 from numpy.typing import NDArray
 
+from ..versions import matches_version
 from ..errors import ProjectContractError
 
 Scope = tuple[str, str, str]
@@ -305,7 +306,7 @@ class B2Index:
             catalog = Catalog.load(archive)
         manifest = (cache_dir / "b2_index_manifest.json").read_bytes()
         spec = json.loads(manifest)
-        require(spec["schema_version"] == "ds201-b2-index-v1", "Schema index không hỗ trợ")
+        require(matches_version(spec["schema_version"], "cs406-b2-index-v1"), "Schema index không hỗ trợ")
         require(spec["catalog_sha256"] == catalog.catalog_sha256, "Index thuộc catalog khác")
         require(spec["gallery_sha256"] == catalog.gallery_sha256, "Index thuộc gallery khác")
         require(

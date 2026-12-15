@@ -1,6 +1,6 @@
 # VCQA - Văn hóa việt nam
 
-Giao diện dùng chung cho CS406 và DS201. Chạy độc lập với ứng dụng hiện có trong SourceCode/app.py.
+Giao diện truy xuất ảnh CS406. Chạy độc lập với ứng dụng hiện có trong SourceCode/app.py.
 
 Giải nén [gói dữ liệu và chỉ mục](https://drive.google.com/file/d/1OnDV-QxK6dqCnpKid4FdQuYn7TGNCOwA/view) ngoài kho mã. SHA-256 của gói là `4aa691884e9c90f441187e32adfb7155a6a294d950977fbf222b65e8a9488f2f`.
 
@@ -13,3 +13,7 @@ python -m streamlit run SourceCode/demo_ui/app.py --server.address=127.0.0.1 --t
 ```
 
 Chọn ảnh, sửa câu hỏi và nhấn Tab. Mở rộng tìm cạnh và câu trích dẫn liên quan. Cả hai chế độ chỉ hiển thị tư liệu trước QA. Ảnh mới chưa có vector SigLIP dùng biểu đồ màu HSV.
+
+## Dữ liệu cục bộ
+
+Đặt `CS406_CORPUS_ZIP` trỏ tới kho Wiki40 và `CS406_GRAPH_ZIP` trỏ tới đồ thị. Mặc định ứng dụng tìm `Wiki40_B2_RAG.zip` và `Wiki40_graph.zip` trong thư mục dữ liệu. Các chỉ mục cũ chỉ được đọc khi phiên bản khớp dấu vân tay đã đăng ký.

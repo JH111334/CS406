@@ -1,4 +1,4 @@
-"""Offline live retrieval, HSV 512D encoding, and Wiki40 B2/mKG wiring for DS201 demo."""
+"""Offline live retrieval, HSV 512D encoding, and Wiki40 B2/mKG wiring for CS406 demo."""
 
 from __future__ import annotations
 
@@ -200,13 +200,12 @@ def rank_dense_vectors(
 def discover_corpus_zip(repo_root: Path) -> Path | None:
     """Locate checked Wiki40 corpus archive via env override or local siblings."""
     candidates: list[Path] = []
-    env_zip = os.environ.get("DS201_CORPUS_ZIP", "").strip()
+    env_zip = os.environ.get("CS406_CORPUS_ZIP", "").strip()
     if env_zip:
         candidates.append(Path(env_zip))
     candidates.extend(
         [
             repo_root / "Wiki40_B2_RAG.zip",
-            repo_root.parent / "DS201-Temporal-Retrieval-Learning" / "Wiki40_B2_RAG.zip",
             repo_root / "artifacts" / "Wiki40_B2_RAG.zip",
         ]
     )
@@ -223,7 +222,7 @@ def _read_jsonl_zip(archive: ZipFile, name: str) -> list[dict[str, Any]]:
 def _load_graph_bundle(
     repo_root: Path, catalog: Catalog
 ) -> tuple[B2Graph | None, dict[str, str], dict[str, str]]:
-    graph_zip = repo_root / "ds201_pilot40_handover_for_qwen.zip"
+    graph_zip = Path(os.environ.get("CS406_GRAPH_ZIP") or repo_root / "Wiki40_graph.zip")
     if not graph_zip.is_file():
         return None, {}, {}
     try:
