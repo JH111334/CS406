@@ -1,5 +1,20 @@
 # CS406 — Truy xuất ảnh văn hóa Việt Nam
 
+## CS406 · Xử lý ảnh và ứng dụng
+
+Từ thư mục chứa ảnh, tạo chỉ mục HSV trên CPU rồi mở giao diện đọc chỉ mục. Cài bằng `python -m pip install -r requirements-gallery.txt`. Ví dụ PowerShell tại thư mục gốc repo
+
+~~~powershell
+$env:CS406_IMAGES = "photos"
+$env:CS406_INDEX = "local-index"
+python -m SourceCode.gallery $env:CS406_IMAGES $env:CS406_INDEX
+python -m streamlit run SourceCode/app.py
+~~~
+
+Để tái lập ví dụ Tuồng, cài PyMuPDF và chạy python -m scripts.replay_stage DS201_Presentation.pdf với [PDF nhóm tại 14d02b1](https://github.com/JH111334/DS201/blob/14d02b168c8dbc0bd9ec196f558e02b03eaa0273/report/DS201_Presentation.pdf). Ảnh 196 là truy vấn, ảnh 93 là Hát Xoan và ảnh 195 là Tuồng. Kết quả chỉ minh họa giới hạn của màu trên bảy ảnh.
+
+Chọn một ảnh đã lập chỉ mục. Hệ thống loại bản trùng byte, kiểm SHA-256 và trả về ảnh, đường dẫn tương đối và khoảng cách. Khoảng cách nhỏ hơn biểu thị ảnh gần hơn. Giao diện này không dùng bộ sinh. Thư mục demo_ui giữ bản VCQA cũ để đối chiếu. Bảng [Vi-WIT](experiment/retrieval/stage1_viwit_summary.csv) từ DS201 14d02b1 đo truy xuất đoạn văn. Chưa có qrels để chấm kho ảnh.
+
 Tìm và xếp hạng ảnh văn hóa Việt Nam theo truy vấn tiếng Việt, trả về image ID, score và bằng chứng có nguồn. Repo làm việc chung của **JH111334, khanghl và Minh Phạm**.
 
 [Pipeline CS406](CS406-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
