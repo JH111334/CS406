@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from preprocessing.gallery_identity import build_gallery
+from SourceCode.preprocessing.gallery_identity import build_gallery
 
 
 def sha(data: bytes) -> str:

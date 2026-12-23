@@ -7,19 +7,19 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-try:
-    from cs406_visual_retrieval.evidence.evidence_packager import package_retrieval_evidence
-    from cs406_visual_retrieval.features.build_index import load_feature_index, save_feature_index
-    from cs406_visual_retrieval.features.extract_histogram import extract_hsv_histogram
-    from cs406_visual_retrieval.retrieval.search_engine import ImageSearchEngine
-except ImportError:
-    from evidence.evidence_packager import package_retrieval_evidence
-    from features.build_index import load_feature_index, save_feature_index
-    from features.extract_histogram import extract_hsv_histogram
-    from retrieval.search_engine import ImageSearchEngine
+from SourceCode.evidence.evidence_packager import package_retrieval_evidence
+from SourceCode.features.build_index import load_feature_index, save_feature_index
+from SourceCode.features.extract_histogram import extract_hsv_histogram
+from SourceCode.retrieval.search_engine import ImageSearchEngine
+from scripts.verify_system_paths_integrity import _verify_sqlite_entity_roundtrip
 
 
 class TestFeaturesAndRetrieval(unittest.TestCase):
+    def test_sqlite_evidence_joins_images_without_exposing_answers(self) -> None:
+        checks, telemetry = _verify_sqlite_entity_roundtrip()
+        self.assertEqual(telemetry["sqlite_general_info_rows"], 2)
+        self.assertTrue(all(checks.values()), checks)
+
     def setUp(self):
         self.test_img = Image.new("RGB", (64, 64), color=(255, 0, 0))
 
@@ -31,7 +31,7 @@ class TestFeaturesAndRetrieval(unittest.TestCase):
     def test_index_save_and_load(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_path = Path(tmpdir)
-            feats = np.random.rand(5, 512).astype(np.float32)
+            feats = np.random.default_rng(406).random((5, 512), dtype=np.float32)
             ids = [f"item_{i}" for i in range(5)]
 
             f_path, i_path = save_feature_index(feats, ids, tmp_path)
@@ -40,6 +40,7 @@ class TestFeaturesAndRetrieval(unittest.TestCase):
 
             loaded_feats, loaded_ids = load_feature_index(tmp_path)
             self.assertEqual(loaded_feats.shape, (5, 512))
+            np.testing.assert_array_equal(loaded_feats, feats)
             self.assertEqual(loaded_ids, ids)
 
     def test_search_engine_top_k(self):

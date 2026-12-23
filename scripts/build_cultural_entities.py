@@ -1,4 +1,4 @@
-"""CLI chay pipeline tao bo Entity chuan va bang JSONL co ID tai local."""
+"""Tạo và kiểm tra danh mục thực thể ảnh tại máy cục bộ."""
 
 from __future__ import annotations
 
@@ -9,25 +9,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-for sub in ("src", "SourceCode"):
-    p = ROOT / sub
-    if p.exists() and str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
 
-try:
-    from cs406_visual_retrieval.preprocessing.vqa_entity_pipeline import (  # noqa: E402
-        build_cultural_entity_catalog,
-    )
-    from cs406_visual_retrieval.retrieval.entity_space import EntityCatalogIndex  # noqa: E402
-except ImportError:
-    from preprocessing.vqa_entity_pipeline import (  # noqa: E402
-        build_cultural_entity_catalog,
-    )
-    from retrieval.entity_space import EntityCatalogIndex  # noqa: E402
+from SourceCode.preprocessing.vqa_entity_pipeline import build_cultural_entity_catalog
+from SourceCode.retrieval.entity_space import EntityCatalogIndex
 
 
 def main() -> int:
-    """Chay pipeline va xac minh toan ven tat ca bang JSONL dau ra."""
+    """Xác minh từng bảng theo manifest trước khi báo kết quả."""
     parser = argparse.ArgumentParser(description="Build canonical CS406 cultural entity JSONL catalog.")
     parser.add_argument(
         "--dataset",
@@ -35,17 +25,17 @@ def main() -> int:
         default=Path(
             os.environ.get("VIET_CULTURAL_VQA_DIR", str(ROOT / "data" / "Viet-Cultural-VQA"))
         ),
-        help="Thu muc dataset Viet-Cultural-VQA da pin revision (hoac dat bien VIET_CULTURAL_VQA_DIR).",
+        help="Thư mục Viet-Cultural-VQA tại phiên bản đã khóa, hoặc đặt VIET_CULTURAL_VQA_DIR.",
     )
     parser.add_argument(
         "--out",
         type=Path,
         required=True,
-        help="Thu muc xuat cac bang JSONL va MANIFEST.",
+        help="Thư mục chứa các bảng JSONL và manifest.",
     )
-    parser.add_argument("--verify-only", action="store_true", help="Chi kiem tra catalog da ton tai.")
-    parser.add_argument("--reuse-assets", action="store_true", help="Tai dung SHA-256 va metadata anh da kiem o luot truoc.")
-    parser.add_argument("--min-support", type=int, default=3, help="Nguong xuat hien toi thieu cua thuc the ngoai KB/folder.")
+    parser.add_argument("--verify-only", action="store_true", help="Chỉ kiểm tra danh mục hiện có.")
+    parser.add_argument("--reuse-assets", action="store_true", help="Tái dùng metadata khi SHA-256 và kích thước khớp.")
+    parser.add_argument("--min-support", type=int, default=3, help="Số lần xuất hiện tối thiểu ngoài KB và tên thư mục.")
     args = parser.parse_args()
 
     if not args.verify_only:

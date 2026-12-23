@@ -9,14 +9,9 @@ from pathlib import Path
 
 from PIL import Image
 
-try:
-    from cs406_visual_retrieval.preprocessing.vision_entity_merger import merge_vision_entities
-    from cs406_visual_retrieval.preprocessing.vqa_entity_pipeline import build_cultural_entity_catalog
-    from cs406_visual_retrieval.retrieval.entity_space import EntityCatalogIndex
-except ImportError:
-    from preprocessing.vision_entity_merger import merge_vision_entities
-    from preprocessing.vqa_entity_pipeline import build_cultural_entity_catalog
-    from retrieval.entity_space import EntityCatalogIndex
+from SourceCode.preprocessing.vision_entity_merger import merge_vision_entities
+from SourceCode.preprocessing.vqa_entity_pipeline import build_cultural_entity_catalog
+from SourceCode.retrieval.entity_space import EntityCatalogIndex
 
 
 class VisionEntityMergerTests(unittest.TestCase):
