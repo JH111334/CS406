@@ -9,6 +9,11 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any
 
+if __package__:
+    from .entity_stopwords import NOISE_EXACT, SECONDARY_ACCESSORIES
+else:
+    from entity_stopwords import NOISE_EXACT, SECONDARY_ACCESSORIES
+
 CATEGORY_ENTITY_TYPES: dict[str, str] = {
     "am_thuc": "food",
     "doi_song_hang_ngay": "daily_scene",
@@ -23,229 +28,6 @@ CATEGORY_ENTITY_TYPES: dict[str, str] = {
     "tro_choi_dan_gian": "sport_game",
     "van_hoa_dan_gian": "performing_art",
 }
-
-NOISE_EXACT: frozenset[str] = frozenset(
-    {
-        "người",
-        "người phụ nữ",
-        "người đàn ông",
-        "phụ nữ",
-        "đàn ông",
-        "trẻ em",
-        "em bé",
-        "nhiều người",
-        "một người",
-        "hai người",
-        "nhóm người",
-        "khán giả",
-        "người xem",
-        "người dân",
-        "du khách",
-        "khách du lịch",
-        "vận động viên",
-        "nghệ sĩ",
-        "diễn viên",
-        "cây",
-        "cây xanh",
-        "cây cối",
-        "lá",
-        "lá cây",
-        "hoa",
-        "cỏ",
-        "nước",
-        "sông",
-        "biển",
-        "bầu trời",
-        "trời",
-        "mây",
-        "núi",
-        "đất",
-        "đá",
-        "nền",
-        "ánh sáng",
-        "bóng râm",
-        "không gian",
-        "phong cảnh",
-        "cảnh vật",
-        "cảnh quan",
-        "hình ảnh",
-        "bức ảnh",
-        "ảnh",
-        "đường",
-        "đường phố",
-        "nhà",
-        "nhà cửa",
-        "tòa nhà",
-        "tường",
-        "cửa",
-        "cửa sổ",
-        "bàn",
-        "ghế",
-        "bàn gỗ",
-        "bàn ăn bằng gỗ",
-        "sân khấu",
-        "mặt đất",
-        "trang phục",
-        "trang phục truyền thống",
-        "trang phục dân tộc",
-        "quần áo",
-        "váy",
-        "áo",
-        "mũ",
-        "giày",
-        "dép",
-        "túi",
-        "balo",
-        "đồ vật",
-        "vật dụng",
-        "dụng cụ",
-        "nguyên liệu",
-        "thức ăn",
-        "đồ ăn",
-        "món ăn",
-        "ẩm thực",
-        "món ăn truyền thống",
-        "văn hóa",
-        "truyền thống",
-        "việt nam",
-        "cờ",
-        "biểu tượng",
-        "poster",
-        "biểu ngữ",
-        "biểu ngữ lễ hội",
-        "biểu đồ",
-        "biểu đồ thống kê",
-        "chữ",
-        "văn bản",
-        "không rõ",
-        "unknown",
-        "xanh",
-        "đỏ",
-        "vàng",
-        "trắng",
-        "đen",
-        "nâu",
-        "tím",
-        "hồng",
-        "xám",
-        "đàn",
-        "tượng",
-        "lửa",
-        "lúa",
-        "chợ",
-        "diều",
-        "kiến trúc",
-        "lễ hội",
-        "mặc trang phục",
-        "người dân tộc thiểu số",
-        "dân tộc thiểu số",
-        "tộc thiểu số",
-        "thiểu số",
-        "dân tộc",
-        "gia đình",
-        "hà nội",
-        "ninh bình",
-        "việt",
-        "nam",
-        "đồ thủ công",
-        "sản phẩm thủ công",
-        "cổng chính",
-        "sài gòn",
-        "giỏ",
-        "hình trái tim",
-        "hình rồng",
-        "cảnh giao thông",
-        "cảnh giao thông đường phố",
-        "cảnh quan thiên nhiên",
-        "thiên nhiên",
-        "giao thông",
-        "giao thông đường phố",
-        "người nông dân",
-        "người mẹ",
-        "người chơi",
-        "người bán hàng",
-        "người chèo thuyền",
-        "người biểu diễn",
-        "người điều khiển",
-        "người điều khiển bò",
-        "người chăn trâu",
-        "người dân đang chèo thuyền",
-        "người đang biểu diễn múa",
-        "người đang ngồi trên xe máy",
-        "người dân chèo thuyền",
-        "chèo thuyền",
-        "chèo thuyền trên sông",
-        "thuyền du lịch trên sông",
-        "kiến trúc đô thị hà nội",
-        "sân khấu biểu diễn",
-        "sân khấu lễ hội",
-        "thức ăn đường phố",
-        "nhiều món ăn",
-        "món ăn việt nam",
-        "cách thức buôn bán trên sông",
-        "đang biểu diễn múa",
-        "biểu diễn múa",
-        "biển số xe",
-        "làng nghề",
-        "trái tim",
-    }
-)
-
-SECONDARY_ACCESSORIES: frozenset[str] = frozenset(
-    {
-        "nước chấm",
-        "nước mắm",
-        "tương ớt",
-        "dùi đàn",
-        "dùi trống",
-        "rau sống",
-        "rau thơm",
-        "hành lá",
-        "ngò gai",
-        "ớt",
-        "chanh",
-        "tỏi",
-        "lá chuối",
-        "lá dong",
-        "dây lạt",
-        "lạt",
-        "đũa",
-        "muỗng",
-        "thìa",
-        "nĩa",
-        "dao",
-        "đĩa",
-        "đĩa sứ",
-        "bát",
-        "chén",
-        "tô",
-        "ly",
-        "cốc",
-        "tách",
-        "khay",
-        "mâm",
-        "mâm tre",
-        "xửng hấp",
-        "nồi",
-        "chảo",
-        "giá gỗ",
-        "bao bì sản phẩm",
-        "hộp",
-        "túi nilon",
-        "xe máy",
-        "mũ bảo hiểm",
-        "ô tô",
-        "xe đạp",
-        "thuyền",
-        "bàn ghế",
-        "hoa mai",
-        "cành mai",
-        "hoa đào",
-        "cành đào",
-        "hoa cúc",
-        "hoa cúc vàng",
-    }
-)
 
 BOILERPLATE_PREFIXES: tuple[str, ...] = (
     "đây là hình ảnh về ",
@@ -819,13 +601,8 @@ class EntityCanonicalizer:
             return best
         return cand
 
-    def fit_core_vocabulary(
-        self,
-        records: list[dict[str, Any]],
-        *,
-        min_support: int = 3,
-    ) -> None:
-        """Xay dung tu dien thuc the loi tu KB, folder consensus va cum lap >= min_support."""
+    def _surface_counts(self, records: list[dict[str, Any]]) -> Counter[str]:
+        """Đếm các dạng tên và ghi nhận cách viết có dấu."""
         surface_counts: Counter[str] = Counter()
         for row in records:
             _, q1_ans, _, _ = pick_identification_qa(row)
@@ -839,6 +616,16 @@ class EntityCanonicalizer:
                         self._register_accent_form(sub)
                         surface_counts[sub] += 1
 
+        return surface_counts
+
+    def fit_core_vocabulary(
+        self,
+        records: list[dict[str, Any]],
+        *,
+        min_support: int = 3,
+    ) -> None:
+        """Xay dung tu dien thuc the loi tu KB, folder consensus va cum lap >= min_support."""
+        surface_counts = self._surface_counts(records)
         core_names: set[str] = set()
         for name in self._folder_consensus.values():
             if name and not is_noise_or_generic(name):
@@ -912,6 +699,99 @@ class EntityCanonicalizer:
             self._category_counts[eid][category] += 1
         return eid
 
+    def _primary_pairs(self, q1_answer: str, is_fallback: bool) -> list[tuple[str, str]]:
+        """Giữ hai tên phân biệt đầu tiên khớp từ điển."""
+        primary_pairs: list[tuple[str, str]] = []
+        if not is_fallback:
+            for cand in split_candidate_phrases(q1_answer):
+                matched = self.match_core_entity(cand)
+                if matched and not any(m == matched for m, _ in primary_pairs):
+                    alias_surface = cand if len(cand.split()) <= 5 else matched
+                    primary_pairs.append((matched, alias_surface))
+            if not primary_pairs and q1_answer:
+                matched_sentence = self.match_core_entity(q1_answer)
+                if matched_sentence:
+                    primary_pairs.append((matched_sentence, matched_sentence))
+            primary_pairs = primary_pairs[:2]
+
+        return primary_pairs
+
+    def _add_subjects(
+        self, *, category: str, keyword: str, q1_answer: str, is_fallback: bool,
+        consensus_name: str, links: list[ExtractedLink], audit_reasons: list[str], seen_eids: set[str],
+    ) -> None:
+        """Ưu tiên câu nhận diện và lưu lý do dùng nhãn thư mục."""
+        primary_pairs = self._primary_pairs(q1_answer, is_fallback)
+        if not primary_pairs or is_fallback:
+            if consensus_name and not is_noise_or_generic(consensus_name):
+                kw_clean = canonicalize_phrase(keyword)
+                alias_surface = kw_clean if kw_clean and len(kw_clean.split()) <= 5 and not is_noise_or_generic(kw_clean) else consensus_name
+                eid = self.register_entity(consensus_name, alias_surface, category)
+                seen_eids.add(eid)
+                links.append(
+                    ExtractedLink(
+                        entity_id=eid,
+                        canonical_name=consensus_name,
+                        role="PRIMARY_SUBJECT",
+                        source_field="folder_consensus" if is_fallback else "q1_fallback_to_folder",
+                        raw_surface=q1_answer or keyword,
+                        status="CANDIDATE_FALLBACK" if is_fallback else "CANDIDATE",
+                    )
+                )
+            if not is_fallback and q1_answer:
+                audit_reasons.append("Q1_UNMATCHED_CORE_VOCAB")
+        else:
+            for cname, alias_surface in primary_pairs:
+                eid = self.register_entity(cname, alias_surface, category)
+                if eid in seen_eids:
+                    continue
+                seen_eids.add(eid)
+                links.append(
+                    ExtractedLink(
+                        entity_id=eid,
+                        canonical_name=cname,
+                        role="PRIMARY_SUBJECT",
+                        source_field="q1_identification",
+                        raw_surface=q1_answer,
+                        status="CANONICAL_CANDIDATE",
+                    )
+                )
+
+    def _add_objects(
+        self, primary_cultural_objects: list[str], max_cultural_objects: int,
+        category: str, links: list[ExtractedLink], seen_eids: set[str],
+    ) -> None:
+        """Loại vật thể đã được ghi nhận ở vai trò chủ thể."""
+        obj_added = 0
+        for raw_obj in primary_cultural_objects:
+            if obj_added >= max_cultural_objects:
+                break
+            if not isinstance(raw_obj, str):
+                continue
+            for sub in split_candidate_phrases(raw_obj):
+                if obj_added >= max_cultural_objects:
+                    break
+                cname = self.match_core_entity(sub)
+                if not cname or is_noise_or_generic(cname):
+                    continue
+                alias_surface = sub if len(sub.split()) <= 5 else cname
+                eid = self.register_entity(cname, alias_surface, category)
+                if eid in seen_eids:
+                    continue
+                seen_eids.add(eid)
+                kb_hit = ascii_fold(cname) in self._kb_by_fold
+                links.append(
+                    ExtractedLink(
+                        entity_id=eid,
+                        canonical_name=cname,
+                        role="CULTURAL_OBJECT",
+                        source_field="cultural_kb_match" if kb_hit else "primary_cultural_objects",
+                        raw_surface=raw_obj,
+                        status="CANONICAL_CANDIDATE",
+                    )
+                )
+                obj_added += 1
+
     def extract_for_record(
         self,
         *,
@@ -958,84 +838,11 @@ class EntityCanonicalizer:
         if is_fallback:
             audit_reasons.append("FALLBACK_ANNOTATION")
 
-        primary_pairs: list[tuple[str, str]] = []
-        if not is_fallback:
-            for cand in split_candidate_phrases(q1_answer):
-                matched = self.match_core_entity(cand)
-                if matched and not any(m == matched for m, _ in primary_pairs):
-                    alias_surface = cand if len(cand.split()) <= 5 else matched
-                    primary_pairs.append((matched, alias_surface))
-            if not primary_pairs and q1_answer:
-                matched_sentence = self.match_core_entity(q1_answer)
-                if matched_sentence:
-                    primary_pairs.append((matched_sentence, matched_sentence))
-            primary_pairs = primary_pairs[:2]
-
-        if not primary_pairs or is_fallback:
-            if consensus_name and not is_noise_or_generic(consensus_name):
-                kw_clean = canonicalize_phrase(keyword)
-                alias_surface = kw_clean if kw_clean and len(kw_clean.split()) <= 5 and not is_noise_or_generic(kw_clean) else consensus_name
-                eid = self.register_entity(consensus_name, alias_surface, category)
-                seen_eids.add(eid)
-                links.append(
-                    ExtractedLink(
-                        entity_id=eid,
-                        canonical_name=consensus_name,
-                        role="PRIMARY_SUBJECT",
-                        source_field="folder_consensus" if is_fallback else "q1_fallback_to_folder",
-                        raw_surface=q1_answer or keyword,
-                        status="CANDIDATE_FALLBACK" if is_fallback else "CANDIDATE",
-                    )
-                )
-            if not is_fallback and q1_answer:
-                audit_reasons.append("Q1_UNMATCHED_CORE_VOCAB")
-        else:
-            for cname, alias_surface in primary_pairs:
-                eid = self.register_entity(cname, alias_surface, category)
-                if eid in seen_eids:
-                    continue
-                seen_eids.add(eid)
-                links.append(
-                    ExtractedLink(
-                        entity_id=eid,
-                        canonical_name=cname,
-                        role="PRIMARY_SUBJECT",
-                        source_field="q1_identification",
-                        raw_surface=q1_answer,
-                        status="CANONICAL_CANDIDATE",
-                    )
-                )
-
-        obj_added = 0
-        for raw_obj in primary_cultural_objects:
-            if obj_added >= max_cultural_objects:
-                break
-            if not isinstance(raw_obj, str):
-                continue
-            for sub in split_candidate_phrases(raw_obj):
-                if obj_added >= max_cultural_objects:
-                    break
-                cname = self.match_core_entity(sub)
-                if not cname or is_noise_or_generic(cname):
-                    continue
-                alias_surface = sub if len(sub.split()) <= 5 else cname
-                eid = self.register_entity(cname, alias_surface, category)
-                if eid in seen_eids:
-                    continue
-                seen_eids.add(eid)
-                kb_hit = ascii_fold(cname) in self._kb_by_fold
-                links.append(
-                    ExtractedLink(
-                        entity_id=eid,
-                        canonical_name=cname,
-                        role="CULTURAL_OBJECT",
-                        source_field="cultural_kb_match" if kb_hit else "primary_cultural_objects",
-                        raw_surface=raw_obj,
-                        status="CANONICAL_CANDIDATE",
-                    )
-                )
-                obj_added += 1
-
+        self._add_subjects(
+            category=category, keyword=keyword, q1_answer=q1_answer, is_fallback=is_fallback,
+            consensus_name=consensus_name, links=links, audit_reasons=audit_reasons, seen_eids=seen_eids,
+        )
+        self._add_objects(primary_cultural_objects, max_cultural_objects, category, links, seen_eids)
         if links and consensus_name:
             primary_fold = ascii_fold(links[0].canonical_name)
             cons_fold = ascii_fold(consensus_name)

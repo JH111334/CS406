@@ -150,18 +150,23 @@ class EntityCatalogIndex:
             if fold_ids:
                 return [self.entities[eid] for eid in fold_ids]
         if len(words) >= 2:
-            matched_ids: list[str] = []
-            seen_eids: set[str] = set()
-            max_len = min(len(words), 5)
-            for length in range(max_len, 1, -1):
-                for start in range(len(words) - length + 1):
-                    ngram = " ".join(words[start : start + length])
-                    for eid in self._accented_lookup.get(ngram, ()):
-                        if eid not in seen_eids:
-                            seen_eids.add(eid)
-                            matched_ids.append(eid)
-            if matched_ids:
-                return [self.entities[eid] for eid in matched_ids[:3]]
+            return self._match_phrases(words)
+        return []
+
+    def _match_phrases(self, words: list[str]) -> list[dict[str, Any]]:
+        """Ưu tiên cụm dài có dấu và giữ thứ tự khớp đầu tiên."""
+        matched_ids: list[str] = []
+        seen_eids: set[str] = set()
+        max_len = min(len(words), 5)
+        for length in range(max_len, 1, -1):
+            for start in range(len(words) - length + 1):
+                ngram = " ".join(words[start : start + length])
+                for eid in self._accented_lookup.get(ngram, ()):
+                    if eid not in seen_eids:
+                        seen_eids.add(eid)
+                        matched_ids.append(eid)
+        if matched_ids:
+            return [self.entities[eid] for eid in matched_ids[:3]]
         return []
 
     def search_by_entity(self, query: str, *, top_k: int = 10) -> list[EntitySearchHit]:
