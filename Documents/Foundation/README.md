@@ -26,7 +26,7 @@ Thay các giá trị trong dấu góc trước khi chạy. Thêm `--lexicon <lex
 
 ```powershell
 $env:PYTHONPATH = 'SourceCode'
-py -3.12 -B -m preprocessing.gallery_identity --bundle <bundle-DS201> --out <new-gallery>
+py -3.12 -B -m preprocessing.gallery_identity --bundle <bundle-ảnh> --out <new-gallery>
 py -3.12 -B -m unittest discover -s tests -p test_gallery_identity.py -v
 ```
 

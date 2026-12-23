@@ -2,31 +2,57 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from PIL import Image
+from SourceCode.preprocessing.catalog_io import CatalogTables
 
-try:
-    from cs406_visual_retrieval.preprocessing.entity_canonicalizer import (
-        EntityCanonicalizer,
-        is_noise_or_generic,
-        split_candidate_phrases,
-        strip_qa_boilerplate,
-    )
-    from cs406_visual_retrieval.preprocessing.vqa_entity_pipeline import build_cultural_entity_catalog
-    from cs406_visual_retrieval.retrieval.entity_space import EntityCatalogIndex, reciprocal_rank_fusion
-except ImportError:
-    from preprocessing.entity_canonicalizer import (
-        EntityCanonicalizer,
-        is_noise_or_generic,
-        split_candidate_phrases,
-        strip_qa_boilerplate,
-    )
-    from preprocessing.vqa_entity_pipeline import build_cultural_entity_catalog
-    from retrieval.entity_space import EntityCatalogIndex, reciprocal_rank_fusion
+from SourceCode.preprocessing.entity_canonicalizer import (
+    EntityCanonicalizer,
+    is_noise_or_generic,
+    split_candidate_phrases,
+    strip_qa_boilerplate,
+)
+from SourceCode.preprocessing.vqa_entity_pipeline import build_cultural_entity_catalog
+from SourceCode.retrieval.entity_space import EntityCatalogIndex, reciprocal_rank_fusion
+
+
+class CatalogIntegrityTests(unittest.TestCase):
+    def test_prior_assets_do_not_mask_new_bytes_at_same_size(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ds, out = root / "ds", root / "catalog"
+            (ds / "images").mkdir(parents=True)
+            (ds / "annotations").mkdir()
+            (ds / "annotations" / "vietnamese_vqa_dataset.json").write_bytes(b"[]")
+            path = ds / "images" / "image.bmp"
+            Image.new("RGB", (16, 16), "red").save(path)
+            build_cultural_entity_catalog(ds, out)
+            original = CatalogTables.read(out).image_assets[0]
+            Image.new("RGB", (16, 16), "blue").save(path)
+            self.assertEqual(path.stat().st_size, original["byte_size"])
+            build_cultural_entity_catalog(ds, out, prior_assets_path=out / "image_assets.jsonl")
+            updated = CatalogTables.read(out).image_assets[0]
+            self.assertNotEqual(updated["asset_id"], original["asset_id"])
+            self.assertEqual(updated["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+
+    def test_failed_table_write_invalidates_ready_and_preserves_old_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            summary = {"schema_version": "cs406-entity-catalog-v1", "gallery_id": "a", "dataset_revision": "b"}
+            tables = CatalogTables(entities=[{"canonical_name": "Áo dài"}])
+            tables.publish(folder, summary)
+            snapshot = (folder / "entities.jsonl").read_bytes()
+            tables.entities.append({"invalid": object()})
+            with self.assertRaises(TypeError):
+                tables.publish(folder, summary)
+            self.assertFalse((folder / "READY").exists())
+            self.assertEqual((folder / "entities.jsonl").read_bytes(), snapshot)
+            self.assertEqual(len(list(folder.iterdir())), 9)
 
 
 def _write_jpeg(path: Path, color: tuple[int, int, int]) -> bytes:
@@ -37,18 +63,18 @@ def _write_jpeg(path: Path, color: tuple[int, int, int]) -> bytes:
 
 
 def _build_fixture(root: Path) -> None:
-    # Hai file khac category/split nhung cung byte -> phai gop thanh 1 asset_id, 1 safe_group_split
+    """Tạo ảnh và chia tập để kiểm tra trùng byte giữa các chủ đề."""
     img_a1 = root / "images" / "am_thuc" / "banh_chung_Tet" / "000001.jpg"
     img_a2 = root / "images" / "le_hoi" / "le_hoi_banh_chung" / "000002.jpg"
     raw_a = _write_jpeg(img_a1, (200, 50, 50))
     img_a2.parent.mkdir(parents=True, exist_ok=True)
     img_a2.write_bytes(raw_a)
 
-    # Anh chuan hoa tu cau dai + loai bo nhieu nen
+    # Chú thích dài chứa cả vật thể phụ.
     img_b = root / "images" / "nhac_cu" / "dan_tranh" / "000003.jpg"
     _write_jpeg(img_b, (50, 200, 50))
 
-    # Anh fallback khong dau (can duoc phuc hoi dau tu folder consensus)
+    # Hai ảnh có nhãn chuẩn làm căn cứ phục hồi dấu của nhãn thứ ba.
     img_c1 = root / "images" / "am_thuc" / "banh_cuốn" / "000004.jpg"
     img_c2 = root / "images" / "am_thuc" / "banh_cuốn" / "000005.jpg"
     img_c_fb = root / "images" / "am_thuc" / "banh_cuốn" / "000006.jpg"
@@ -56,11 +82,31 @@ def _build_fixture(root: Path) -> None:
     _write_jpeg(img_c2, (15, 25, 210))
     _write_jpeg(img_c_fb, (20, 30, 220))
 
-    # Anh tren dia nhung thieu trong VQA JSON -> van tao item + dua vao audit_queue
+    # Ảnh thiếu nhãn vẫn phải xuất hiện trong hàng chờ kiểm tra.
     img_missing = root / "images" / "kien_truc" / "chùa_Mot_Cot" / "000007.jpg"
     _write_jpeg(img_missing, (100, 100, 100))
 
-    vqa_rows = [
+    vqa_rows = _annotation_rows()
+    (root / "annotations").mkdir(parents=True, exist_ok=True)
+    (root / "annotations" / "vietnamese_vqa_dataset.json").write_text(
+        json.dumps(vqa_rows, ensure_ascii=False), encoding="utf-8"
+    )
+    (root / "cultural_kb").mkdir(parents=True, exist_ok=True)
+    (root / "cultural_kb" / "vietnamese_cultural_knowledge.json").write_text(
+        json.dumps({"objects": {"bánh chưng": {"name": "bánh chưng", "description": "Bánh Tết"}}}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    (root / "splits").mkdir(parents=True, exist_ok=True)
+    (root / "splits" / "train_data.json").write_text(
+        json.dumps([vqa_rows[0], vqa_rows[2], vqa_rows[3], vqa_rows[4]], ensure_ascii=False), encoding="utf-8"
+    )
+    (root / "splits" / "val_data.json").write_text(json.dumps([vqa_rows[5]], ensure_ascii=False), encoding="utf-8")
+    (root / "splits" / "test_data.json").write_text(json.dumps([vqa_rows[1]], ensure_ascii=False), encoding="utf-8")
+
+
+def _annotation_rows() -> list[dict[str, object]]:
+    """Sáu nhãn theo thứ tự ảnh, bao gồm bản trùng và một nhãn thiếu dấu."""
+    return [
         {
             "image_id": "000001",
             "image_path": "data/images/am_thuc/banh_chung_Tet/000001.jpg",
@@ -134,21 +180,6 @@ def _build_fixture(root: Path) -> None:
             ],
         },
     ]
-    (root / "annotations").mkdir(parents=True, exist_ok=True)
-    (root / "annotations" / "vietnamese_vqa_dataset.json").write_text(
-        json.dumps(vqa_rows, ensure_ascii=False), encoding="utf-8"
-    )
-    (root / "cultural_kb").mkdir(parents=True, exist_ok=True)
-    (root / "cultural_kb" / "vietnamese_cultural_knowledge.json").write_text(
-        json.dumps({"objects": {"bánh chưng": {"name": "bánh chưng", "description": "Bánh Tết"}}}, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    (root / "splits").mkdir(parents=True, exist_ok=True)
-    (root / "splits" / "train_data.json").write_text(
-        json.dumps([vqa_rows[0], vqa_rows[2], vqa_rows[3], vqa_rows[4]], ensure_ascii=False), encoding="utf-8"
-    )
-    (root / "splits" / "val_data.json").write_text(json.dumps([vqa_rows[5]], ensure_ascii=False), encoding="utf-8")
-    (root / "splits" / "test_data.json").write_text(json.dumps([vqa_rows[1]], ensure_ascii=False), encoding="utf-8")
 
 
 class EntityPipelineTests(unittest.TestCase):
@@ -288,12 +319,8 @@ class EntityPipelineTests(unittest.TestCase):
     def test_mpo_exif_inspection_and_sqlite_metadata_roundtrip(self) -> None:
         import io
         import sqlite3
-        try:
-            from cs406_visual_retrieval.preprocessing.prepare_metadata_db import build_metadata_database
-            from cs406_visual_retrieval.preprocessing.vqa_entity_pipeline import _choose_safe_split, _inspect_image
-        except ImportError:
-            from preprocessing.prepare_metadata_db import build_metadata_database
-            from preprocessing.vqa_entity_pipeline import _choose_safe_split, _inspect_image
+        from SourceCode.preprocessing.prepare_metadata_db import build_metadata_database
+        from SourceCode.preprocessing.vqa_entity_pipeline import _choose_safe_split, _inspect_image
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -1,80 +1,105 @@
-# CS406 — Truy xuất ảnh văn hóa Việt Nam
+# CS406 · Truy xuất ảnh văn hóa Việt Nam
 
-## CS406 · Xử lý ảnh và ứng dụng
+**Xử lý ảnh và ứng dụng** · Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh
 
-Từ thư mục chứa ảnh, tạo chỉ mục HSV trên CPU rồi mở giao diện đọc chỉ mục. Cài bằng `python -m pip install -r requirements-gallery.txt`. Ví dụ PowerShell tại thư mục gốc repo
-
-~~~powershell
-$env:CS406_IMAGES = "photos"
-$env:CS406_INDEX = "local-index"
-python -m SourceCode.gallery $env:CS406_IMAGES $env:CS406_INDEX
-python -m streamlit run SourceCode/app.py
-~~~
-
-Để tái lập ví dụ Tuồng, cài PyMuPDF và chạy python -m scripts.replay_stage DS201_Presentation.pdf với [PDF nhóm tại 14d02b1](https://github.com/JH111334/DS201/blob/14d02b168c8dbc0bd9ec196f558e02b03eaa0273/report/DS201_Presentation.pdf). Ảnh 196 là truy vấn, ảnh 93 là Hát Xoan và ảnh 195 là Tuồng. Kết quả chỉ minh họa giới hạn của màu trên bảy ảnh.
-
-Chọn một ảnh đã lập chỉ mục. Hệ thống loại bản trùng byte, kiểm SHA-256 và trả về ảnh, đường dẫn tương đối và khoảng cách. Khoảng cách nhỏ hơn biểu thị ảnh gần hơn. Giao diện này không dùng bộ sinh. Thư mục demo_ui giữ bản VCQA cũ để đối chiếu. Bảng [Vi-WIT](experiment/retrieval/stage1_viwit_summary.csv) từ DS201 14d02b1 đo truy xuất đoạn văn. Chưa có qrels để chấm kho ảnh.
-
-Tìm và xếp hạng ảnh văn hóa Việt Nam theo truy vấn tiếng Việt, trả về image ID, score và bằng chứng có nguồn. Repo làm việc chung của **JH111334, khanghl và Minh Phạm**.
-
-[Pipeline CS406](CS406-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Tiến độ](Documents/PROGRESS.md)
+[Chạy nhanh](#quick-start) · [Notebook](#notebooks) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [Mã nguồn](SourceCode/gallery.py)
 
 <a id="topic"></a>
 
-## Đề tài và hợp đồng
+## Bài toán
 
-| Thành phần | Phạm vi CS406 |
-|---|---|
-| Input | Truy vấn tiếng Việt, gallery/version và K |
-| Output | Image ID, rank, score, nguồn/context |
-| Đánh giá | Retrieval qrels/evaluator; không sinh answer hoặc chấm VQA |
+Hai ảnh sân khấu cùng có mảng đỏ lớn. Tìm bằng màu đưa cảnh Hát Xoan lên trước cảnh Tuồng thứ hai. Khi cần gọi đúng tên loại hình, liệu thông tin về người biểu diễn, trang phục và câu hỏi có giúp tìm được tư liệu thích hợp hơn?
 
-1. **Baseline:** Basic RAG trên gallery/context đã khóa; truy xuất gắn image ID và nguồn.
-2. **Development:** adaptation mKG-RAG sau baseline. Truy xuất document → tìm/mở rộng trên graph → xếp hạng ảnh.
-3. **Đánh giá:** giữ cùng split, encoder và evidence budget; chi tiết ở [EXPERIMENTS](Documents/EXPERIMENTS.md).
+Trên **1.000 truy vấn ảnh và câu hỏi**, Jina-CLIP v2 đưa đoạn tham chiếu vào mười hạng đầu **208 lần**. Phép đo này đánh giá truy xuất đoạn văn. Ví dụ bảy ảnh dùng để quan sát thứ hạng theo màu, chưa có nhãn liên quan để tính Recall trên toàn kho ảnh.
 
-Pipeline là **thiết kế đề xuất, chưa đánh giá thực nghiệm**. Qrels/split/model/compute còn HOLD; nhãn VQA không tự là gold truy xuất. Không đưa đáp án validation/test vào index hoặc graph. Nhánh VQA thuộc repo DS201, không là pipeline thứ hai của CS406.
+[![Recall của tám bộ truy xuất trên Vi-WIT](results/overview.svg)](results/retrieval/summary.csv)
 
-Chỉ giữ PDF đúng môn, nguyên byte và trình bày đã chốt. Repo đồng hành [DS201](https://github.com/JH111334/DS201) tách riêng; dùng chung quyết định về dữ liệu/protocol khi phù hợp, không gộp output hoặc metric hai môn.
+<a id="quick-start"></a>
 
-## Kiến trúc thư mục
+## Chạy nhanh trên CPU
 
-- SourceCode, scripts và tests chứa mã nguồn, lệnh chạy và kiểm thử.
-- Documents chứa tài liệu và trạng thái. Reference giữ nguồn bên ngoài.
-- configs và data giữ cấu hình, metadata và con trỏ Git LFS. Receipts giữ biên nhận lịch sử.
+Tại thư mục gốc, Python 3.12 kiểm tra SHA-256 và tính lại bảng tổng hợp bằng thư viện chuẩn. Có thể đọc trực tiếp các ô kết quả trong notebook trên GitHub.
 
-Nhánh `Khang` bàn giao phần nền tảng trong `SourceCode/preprocessing` và bộ kiểm thử tương ứng. Xem [hướng dẫn và báo cáo](Documents/Foundation/README.md). Các phần downstream tiếp tục theo phân công nhóm.
+```bash
+python -B notebooks/review.py
+python -B notebooks/test_review.py
+```
 
-Báo cáo kỹ thuật nằm trong [Documents](Documents/). [Trạng thái kiểm chứng](Documents/VERIFICATION-STATUS-20261121-R2.md) có lệnh replay, mẫu tạo cục bộ và biên nhận đã lọc. Chỉ tải dữ liệu khi cần chạy kiểm định dữ liệu thật.
+Với kho ảnh riêng, đặt ít nhất hai ảnh khác byte vào thư mục `photos`. Lệnh sau tạo chỉ mục HSV và mở ứng dụng Streamlit bằng PowerShell.
+
+```powershell
+python -m pip install -r requirements-gallery.txt
+$env:CS406_IMAGES = "photos"
+$env:CS406_INDEX = "local-index"
+python -m SourceCode.gallery photos local-index
+python -m streamlit run SourceCode/app.py
+```
+
+<a id="notebooks"></a>
+
+## Từ ảnh đến kết quả
+
+| Thí nghiệm | Notebook | Kết quả hoặc cấu hình |
+|---|---|---|
+| Kho ảnh | [Histogram HSV](notebooks/01_hsv.ipynb) | [Thứ hạng của sáu ảnh](results/vision/ranking.csv) |
+| Vi-WIT | [Bộ mã hóa và mẫu âm](notebooks/02_retrieval.ipynb) | [8 hệ thống, 16 lượt test](results/retrieval/summary.csv) |
+| Wiki1421 | [Vùng ảnh, thực thể và RRF](notebooks/03_evidence.ipynb) | [Ngưỡng và ngân sách đồ thị](results/config/stage2.json) |
+| LoRA | [Lịch học và đường loss](notebooks/04_training.ipynb) | [127 bước học tiếp từ G1](results/config/train.json) |
+| VietCultureVQA | [Phân tích lỗi theo nhóm](notebooks/05_answers.ipynb) | [9 cấu hình, 20.418 câu](results/vqa/models.csv) |
+
+<a id="architecture"></a>
+
+## Kiến trúc hệ thống
+
+```text
+Ảnh gốc → kiểm SHA-256 → khung đầu, EXIF, RGB
+                         ├─ HSV → chỉ mục 512 ô → ảnh gần nhất
+                         └─ Bộ mã hóa + câu hỏi → xếp hạng đoạn
+Ảnh tư liệu → vùng và quan hệ → đoạn nguồn → chọn bằng chứng
+Ảnh truy vấn + câu hỏi + bằng chứng → kiểm tra đáp án
+```
+
+Đường HSV chạy tại máy. Các đường học sâu bên dưới được phân tích từ kết quả đã lưu. Đầu ra chính của truy xuất ảnh là mã ảnh, thứ hạng, khoảng cách và nguồn. Đáp án ở cuối dùng để khảo sát tác động của tư liệu trong ứng dụng.
+
+## Cơ chế xếp hạng
+
+| Thành phần | Phép biến đổi | Điều cần kiểm tra |
+|---|---|---|
+| [Histogram](SourceCode/features/extract_histogram.py) | Mỗi kênh HSV chia tám khoảng, chuẩn hóa L1 | Tổng 512 ô bằng 1. Màu giữ nguyên khi hoán vị điểm ảnh. |
+| [Tìm ảnh](SourceCode/retrieval/search_engine.py) | Xếp theo Euclid hoặc 1 − cosine, loại ảnh trùng byte | Cả hai thước đo đều đưa Hát Xoan lên đầu. |
+| [Jina, Vi-QM, Vintern](results/config/retrieval.json) | Jina cộng hai vector 1.024 chiều. Vi-QM đọc vùng bằng 32 truy vấn. Vintern học LoRA và chiếu về 512 chiều. | Cùng kho 50.000 đoạn. Câu hỏi chung dùng ít nhất 75% trọng số ảnh ở Jina. |
+| [Liên kết vùng](results/config/wiki.json) | GroundingDINO phát hiện vùng. Qwen2.5-VL đề xuất quan hệ. Kiểm tra hình học giữ 482/877 cạnh. | Hai cặp người và áo ghép chéo trong ảnh Quan họ có IoU bằng 0. |
+
+Trong danh mục phục vụ [kiểm tra thực thể](SourceCode/preprocessing/vqa_entity_pipeline.py), nhãn hỏi đáp giúp rà soát từ vựng. Để tránh rò rỉ nhãn, không dùng danh mục tổng hợp từ các tập này làm chỉ mục đánh giá.
+
+## Kết quả thực nghiệm và đối chứng
+
+Q1–Q4 học với hai truy vấn mỗi lô nhỏ, tích lũy tám lô trước một cập nhật AdamW. Với 10.000 truy vấn, mỗi seed có 625 cập nhật. Nhiệt độ là 0,07. Q1–Q3 dùng tốc độ học 10⁻⁵, Q4 dùng 2 × 10⁻⁵. [Lượt chạy theo seed](results/retrieval/all_runs.csv) · [Độ lệch chuẩn](results/retrieval/seed_sd.csv)
+
+| Cấu hình | Recall@10 | MRR@10 | p95 (ms) | VRAM đỉnh (GiB) |
+|---|---:|---:|---:|---:|
+| Jina-CLIP v2 | 20,80% | 0,10440 | 339,24 | 5,80 |
+| Vi-QM Q3 | 11,70% | 0,05559 | 455,30 | 6,53 |
+| Vintern Q4 | 7,53% | 0,02947 | 105,34 | 7,22 |
+
+Jina cao hơn Q3 [9,10 điểm phần trăm Recall@10](results/retrieval/cross_paired_ci.csv), KTC 95% từ 6,25 đến 11,89. Riêng [bước thêm PhoBERT](results/retrieval/paired_ci.csv) chỉ tăng 0,07 điểm, với khoảng từ −0,73 đến 0,84. Chưa đủ bằng chứng quy mức tăng cho nhánh ngôn ngữ.
+
+Ở hai ảnh Tuồng, thêm tư liệu sửa một dự đoán “Cải lương” thành “Tuồng” nhưng lại đổi một đáp án đúng thành “Múa rối nước”. [Ngoài hai ví dụ](results/vqa/cases.json), V6-RAFT khôi phục 731/906 câu mất khớp và giữ 52/203 câu được sửa. Hai tỷ lệ đo hai hành vi khác nhau.
+
+[Đường loss huấn luyện](results/training/loss.svg) · [Cấu hình bộ sinh](results/config/generation.json) · [Từng bước giải mã](results/config/full_test.json)
+
+## Hạn chế và đánh đổi
+
+Độ trễ lấy từ 30 truy vấn mỗi lượt trên A100 40 GB. Q4 có p95 thấp nhất trong ba hàng trên, đổi lại Recall@10 thấp hơn Jina 13,27 điểm. Vi-WIT chỉ gán một đoạn tham chiếu cho mỗi truy vấn. [VietMEAgent](results/vqa/external.csv) dùng quy mô dữ liệu khác và chưa xác nhận cùng giao thức BLEU-4.
+
+[Kiểm thử](tests/) · [Mã dựng ví dụ từ bản PDF trình chiếu gốc](scripts/replay_stage.py) · [Giấy phép MIT](LICENSE). Tệp PDF báo cáo trong repo có bố cục khác bản trình chiếu. [Notebook HSV](notebooks/01_hsv.ipynb) dùng bảng đếm đã trích từ đúng bảy ảnh.
 
 <a id="documents"></a>
 
-## Tài liệu project
+## Tài liệu và mã nguồn
 
-| Tài liệu | Nội dung |
-|---|---|
-| [ARCHITECTURE](Documents/ARCHITECTURE.md) | Input, xử lý, output theo từng giai đoạn |
-| [DATA](Documents/DATA.md) và [data card](data/DATA-CARD.md) | Vai trò dữ liệu, provenance, split và nhãn cần review |
-| [EXPERIMENTS](Documents/EXPERIMENTS.md) | Baseline/development, phép đánh giá và resource gates |
-| [DECISIONS](Documents/DECISIONS.md) | Quyết định và lịch sử thay đổi |
-| [PROGRESS](Documents/PROGRESS.md) | Phần đã kiểm và bước tiếp theo |
-| [COLLABORATION](Documents/COLLABORATION.md) | Quy tắc làm việc chung và hướng dẫn agent |
-| [THIRD_PARTY_NOTICES](Documents/THIRD_PARTY_NOTICES.md) | Nguồn phương pháp, giấy phép và attribution |
-
-[mKG-RAG v2](https://arxiv.org/abs/2508.05318v2) và [upstream đã pin](Documents/THIRD_PARTY_NOTICES.md) là căn cứ cho hướng development, chưa là reproduction/implementation hoặc metric của nhóm. Dữ liệu dùng [Viet Cultural VQA](data/DATA-CARD.md) tại revision đã pin; quyền từng ảnh, qrels và các giới hạn giữ theo data card.
+[Pipeline](Documents/Pipelines/CS406-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Thiết kế thực nghiệm](Documents/EXPERIMENTS.md) · [Quyết định](Documents/DECISIONS.md) · [Tiến độ](Documents/PROGRESS.md) · [Cộng tác](Documents/COLLABORATION.md) · [Nguồn và giấy phép](Documents/THIRD_PARTY_NOTICES.md)
 
 <a id="team"></a>
 
-## Thành viên
-
-| Thành viên | GitHub |
-|---|---|
-| JH111334 | [JH111334](https://github.com/JH111334) |
-| khanghl | [khanghl](https://github.com/khanghl) |
-| Minh Phạm | [choeee766](https://github.com/choeee766) |
-
-Cả ba cùng làm dữ liệu, baseline và đánh giá. Phân công người phụ trách/review theo issue; không tự gán nhiệm vụ. Đọc [cách đóng góp](.github/CONTRIBUTING.md) trước khi sửa, giữ provenance và cập nhật quyết định/trạng thái khi cần.
-
-## Giấy phép
-
-[MIT](LICENSE) áp dụng cho phần nhóm sở hữu. Dataset, paper và nguồn bên thứ ba giữ giấy phép riêng trong [data card](data/DATA-CARD.md) và [notices](Documents/THIRD_PARTY_NOTICES.md).
+[Hoàng Nguyễn Minh Khang](https://github.com/JH111334) · [Huỳnh Lâm Bảo Khang](https://github.com/khanghl) · [Phạm Ngọc Minh](https://github.com/choeee766)

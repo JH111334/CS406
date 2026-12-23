@@ -12,7 +12,7 @@ SUPPORTED_METRICS = frozenset({"cosine", "euclidean"})
 
 
 class ImageSearchEngine:
-    """Cong cu truy van anh bang vector dac trung va ket noi metadata SQLite."""
+    """Xếp hạng vector ảnh và ghép metadata theo khóa SQLite."""
 
     def __init__(
         self,
@@ -41,7 +41,7 @@ class ImageSearchEngine:
         top_k: int = 5,
         metric: str = "euclidean",
     ) -> list[dict[str, Any]]:
-        """Tim kiem Top-K anh tuong dong nhat voi vector truy van."""
+        """Giữ thứ tự chỉ mục khi nhiều ảnh có cùng khoảng cách."""
         if metric not in SUPPORTED_METRICS:
             raise ValueError(f"UNSUPPORTED_SEARCH_METRIC {metric}")
         query = np.asarray(query_vector, dtype=np.float32).flatten()
@@ -56,10 +56,10 @@ class ImageSearchEngine:
 
         if metric == "cosine":
             norm_q = np.linalg.norm(query)
-            if not norm_q or not np.all(np.linalg.norm(self.features, axis=1)):
-                raise ValueError("Cosine không xác định với vector không")
-            q_norm = query / (norm_q + 1e-8) if norm_q > 0 else query
             feats_norm = np.linalg.norm(self.features, axis=1, keepdims=True)
+            if not norm_q or not np.all(feats_norm):
+                raise ValueError("Cosine không xác định với vector không")
+            q_norm = query / (norm_q + 1e-8)
             f_norm = self.features / (feats_norm + 1e-8)
             scores = np.dot(f_norm, q_norm)
             top_indices = np.argsort(-scores, kind="stable")[:top_k]
@@ -87,7 +87,7 @@ class ImageSearchEngine:
         return results
 
     def _lookup_metadata(self, item_id: str) -> dict[str, Any]:
-        """Tra cuu thong tin anh tu co so du lieu SQLite neu co."""
+        """Chỉ lấy metadata hiển thị, loại các trường hỏi đáp khỏi kết quả."""
         if not self.db_path or not self.db_path.exists():
             return {"item_id": item_id}
 

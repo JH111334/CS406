@@ -1,0 +1,4 @@
+system,dataset_total,bleu4,comparable
+VietMEAgent,91149,0.486,protocol unconfirmed
+G1,135645,0.2269,A2
+V6-RAFT,135645,0.2264,A2

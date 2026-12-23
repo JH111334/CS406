@@ -153,20 +153,6 @@
       "sha256_mismatches": 0,
       "all_shards_match_manifest": true,
       "recording_note": "Full-stream verification receipt persisted normally."
-    },
-    {
-      "repository": "JH111334/DS201",
-      "dataset_commit": "ffc2226d9e09f3961b2f28028c056a170937e079",
-      "private": true,
-      "repository_license": "mit",
-      "remote_code_files": 0,
-      "verified_shards": 25,
-      "verified_bytes": 12924980008,
-      "sha256_mismatches": 0,
-      "all_shards_match_manifest": true,
-      "recording_note": "All 25 full-stream SHA-256/size comparisons passed; verifier then exited 1 at repository metadata query. Record recovered from observed completed comparisons; repository metadata and LFS object availability rechecked.",
-      "verifier_exit_code": 1,
-      "metadata_recheck": "PASS_PRIVATE_MIT_MAIN_AND_25_LFS_OBJECTS"
     }
   ],
   "local_payload_removed": false,

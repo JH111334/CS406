@@ -1,0 +1,13 @@
+metric,rank,candidate,distance
+euclidean,1,93,0.1483
+euclidean,2,195,0.1956
+euclidean,3,191,0.2116
+euclidean,4,90,0.2261
+euclidean,5,212,0.2601
+euclidean,6,6,0.2901
+cosine,1,93,0.4151
+cosine,2,195,0.8143
+cosine,3,90,0.8777
+cosine,4,191,0.9694
+cosine,5,212,0.9784
+cosine,6,6,0.9984
