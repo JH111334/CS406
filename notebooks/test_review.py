@@ -1,10 +1,75 @@
 """Đối chứng dương và âm cho chương trình kiểm tra kết quả."""
 import unittest
+from unittest.mock import patch
+
+import review
+from review import config
 
 from review import by_key, records, select_runs, token_f1, verify_answers, verify_files, verify_retrieval
 
 
 class ReviewTest(unittest.TestCase):
+    """Mỗi ca chỉ thay một nguồn trong bộ nhớ, giữ nguyên tệp gốc."""
+
+    def test_missing_runs_and_checkpoint_drift(self) -> None:
+        """Từng lượt đầy đủ phải có đúng đối chứng và đúng trọng số."""
+        path = "retrieval/all_runs.csv"
+        runs = records(path)
+        for i, row in enumerate(runs):
+            if row["phase"] != "full":
+                continue
+            variants = [runs[:i] + runs[i + 1:]]
+            if row["system"].startswith("Q"):
+                variants.append(runs[:i] + [dict(row, weights_sha256="0" * 64)] + runs[i + 1:])
+            for edited in variants:
+                with self.subTest(index=i, size=len(edited)), patch.object(
+                    review, "records", side_effect=lambda key, data=edited, target=path: data if key == target else records(key)
+                ), self.assertRaises(ValueError):
+                    verify_retrieval()
+
+    def test_training_and_evaluation_contracts(self) -> None:
+        """Phát hiện lô cuối bị bỏ, đổi tập và cấu hình sai."""
+        for file, field, value in (
+            ("train", "training_arguments.max_steps", 126),
+            ("full_test", "tail_B3", 0),
+            ("full_test", "split", "val"),
+            ("stage2", "h1_rrf_k", 0),
+            ("adapter_config", "r", 8),
+            ("retrieval", "training.grad_accum", 4),
+            ("retrieval", "dataset.test_queries", 999),
+        ):
+            path = f"config/{file}.json"
+            edited = config(path)
+            obj = edited
+            *parents, last = field.split(".")
+            for parent in parents:
+                obj = obj[parent]
+            obj[last] = value
+            with self.subTest(field=field), patch.object(
+                review, "config", side_effect=lambda key, data=edited, target=path: data if key == target else config(key)
+            ), self.assertRaises(ValueError):
+                (verify_retrieval if file == "retrieval" else verify_answers)()
+
+    def test_incomplete_comparisons(self) -> None:
+        """Bảng thiếu cặp hoặc lặp cặp dù đủ dòng đều phải bị loại."""
+        for path in ("retrieval/paired_ci.csv", "retrieval/cross_paired_ci.csv", "vqa/report_ci.csv"):
+            rows = records(path)
+            for edited in (rows[1:], rows[1:] + [rows[-1]]):
+                with self.subTest(table=path, size=len(edited)), patch.object(
+                    review, "records", side_effect=lambda key, data=edited, target=path: data if key == target else records(key)
+                ), self.assertRaises(ValueError):
+                    (verify_answers if path.startswith("vqa") else verify_retrieval)()
+
+    def test_manifest_coverage(self) -> None:
+        """Bỏ một mục khỏi danh sách không được làm mất bước kiểm tra."""
+        manifest = config("sha256.json")
+        for path in manifest:
+            edited = manifest.copy()
+            del edited[path]
+            with self.subTest(path=path), patch.object(review, "config", return_value=edited):
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    verify_files()
+
     def test_evidence(self) -> None:
         verify_files()
         self.assertEqual(len(verify_retrieval()), 8)

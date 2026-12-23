@@ -2,13 +2,13 @@
 
 **Xử lý ảnh và ứng dụng** · Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh
 
-[Chạy nhanh](#quick-start) · [Notebook](#notebooks) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [Mã nguồn](SourceCode/gallery.py)
+[Chạy nhanh](#quick-start) · [Notebook](#notebooks) · [Ví dụ đối chiếu](notebooks/README.md) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [Mã nguồn](SourceCode/gallery.py)
 
 <a id="topic"></a>
 
 ## Bài toán
 
-Hai ảnh sân khấu cùng có mảng đỏ lớn. Tìm bằng màu đưa cảnh Hát Xoan lên trước cảnh Tuồng thứ hai. Khi cần gọi đúng tên loại hình, liệu thông tin về người biểu diễn, trang phục và câu hỏi có giúp tìm được tư liệu thích hợp hơn?
+Truy xuất ảnh văn hóa đòi hỏi phân biệt các chủ thể có màu sắc và bố cục gần nhau. Hệ thống khai thác hai nguồn thông tin từ ảnh và câu hỏi để tìm đoạn tư liệu phù hợp, sau đó đánh giá mức độ hỗ trợ của tư liệu đối với câu trả lời.
 
 Trên **1.000 truy vấn ảnh và câu hỏi**, Jina-CLIP v2 đưa đoạn tham chiếu vào mười hạng đầu **208 lần**. Phép đo này đánh giá truy xuất đoạn văn. Ví dụ bảy ảnh dùng để quan sát thứ hạng theo màu, chưa có nhãn liên quan để tính Recall trên toàn kho ảnh.
 
@@ -22,13 +22,14 @@ Tại thư mục gốc, Python 3.12 kiểm tra SHA-256 và tính lại bảng t�
 
 ```bash
 python -B notebooks/review.py
-python -B notebooks/test_review.py
+python -B -m unittest discover -s notebooks
 ```
 
 Với kho ảnh riêng, đặt ít nhất hai ảnh khác byte vào thư mục `photos`. Lệnh sau tạo chỉ mục HSV và mở ứng dụng Streamlit bằng PowerShell.
 
 ```powershell
 python -m pip install -r requirements-gallery.txt
+python -B -m unittest discover -s tests
 $env:CS406_IMAGES = "photos"
 $env:CS406_INDEX = "local-index"
 python -m SourceCode.gallery photos local-index
@@ -41,11 +42,11 @@ python -m streamlit run SourceCode/app.py
 
 | Thí nghiệm | Notebook | Kết quả hoặc cấu hình |
 |---|---|---|
-| Kho ảnh | [Histogram HSV](notebooks/01_hsv.ipynb) | [Thứ hạng của sáu ảnh](results/vision/ranking.csv) |
-| Vi-WIT | [Bộ mã hóa và mẫu âm](notebooks/02_retrieval.ipynb) | [8 hệ thống, 16 lượt test](results/retrieval/summary.csv) |
-| Wiki1421 | [Vùng ảnh, thực thể và RRF](notebooks/03_evidence.ipynb) | [Ngưỡng và ngân sách đồ thị](results/config/stage2.json) |
-| LoRA | [Lịch học và đường loss](notebooks/04_training.ipynb) | [127 bước học tiếp từ G1](results/config/train.json) |
-| VietCultureVQA | [Phân tích lỗi theo nhóm](notebooks/05_answers.ipynb) | [9 cấu hình, 20.418 câu](results/vqa/models.csv) |
+| Kho ảnh | [Histogram HSV](notebooks/01_hsv_ranking.ipynb) | [Thứ hạng của sáu ảnh](results/vision/ranking.csv) |
+| Vi-WIT | [Bộ mã hóa và mẫu âm](notebooks/02_viwit_retrieval.ipynb) | [8 hệ thống, 16 lượt test](results/retrieval/summary.csv) |
+| Wiki1421 | [Vùng ảnh, thực thể và RRF](notebooks/03_wiki1421_evidence.ipynb) | [Ngưỡng và ngân sách đồ thị](results/config/stage2.json) |
+| LoRA | [Lịch học và đường loss](notebooks/04_lora_training.ipynb) | [127 bước học tiếp từ G1](results/config/train.json) |
+| VietCultureVQA | [Phân tích lỗi theo nhóm](notebooks/05_vqa_errors.ipynb) | [9 cấu hình, 20.418 câu](results/vqa/models.csv) |
 
 <a id="architecture"></a>
 
@@ -92,7 +93,7 @@ Jina cao hơn Q3 [9,10 điểm phần trăm Recall@10](results/retrieval/cross_p
 
 Độ trễ lấy từ 30 truy vấn mỗi lượt trên A100 40 GB. Q4 có p95 thấp nhất trong ba hàng trên, đổi lại Recall@10 thấp hơn Jina 13,27 điểm. Vi-WIT chỉ gán một đoạn tham chiếu cho mỗi truy vấn. [VietMEAgent](results/vqa/external.csv) dùng quy mô dữ liệu khác và chưa xác nhận cùng giao thức BLEU-4.
 
-[Kiểm thử](tests/) · [Mã dựng ví dụ từ bản PDF trình chiếu gốc](scripts/replay_stage.py) · [Giấy phép MIT](LICENSE). Tệp PDF báo cáo trong repo có bố cục khác bản trình chiếu. [Notebook HSV](notebooks/01_hsv.ipynb) dùng bảng đếm đã trích từ đúng bảy ảnh.
+[Kiểm thử](tests/) · [Mã dựng ví dụ từ bản PDF trình chiếu gốc](scripts/replay_stage.py) · [Giấy phép MIT](LICENSE). Tệp PDF báo cáo trong repo có bố cục khác bản trình chiếu. [Notebook HSV](notebooks/01_hsv_ranking.ipynb) dùng bảng đếm đã trích từ đúng bảy ảnh.
 
 <a id="documents"></a>
 

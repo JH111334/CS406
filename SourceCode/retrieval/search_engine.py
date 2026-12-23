@@ -8,6 +8,8 @@ from typing import Any, Optional
 
 import numpy as np
 
+from ..features.build_index import validate_index
+
 SUPPORTED_METRICS = frozenset({"cosine", "euclidean"})
 
 
@@ -20,18 +22,8 @@ class ImageSearchEngine:
         image_ids: list[str],
         db_path: Optional[Path] = None,
     ) -> None:
-        arr = np.asarray(features, dtype=np.float32)
-        if arr.ndim != 2:
-            raise ValueError(f"Expected 2D feature matrix, got shape {arr.shape}")
-        if arr.shape[0] != len(image_ids):
-            raise ValueError(
-                f"Feature count ({arr.shape[0]}) != image_ids length ({len(image_ids)})"
-            )
-        if not np.all(np.isfinite(arr)):
-            raise ValueError("Feature matrix contains non-finite (NaN/Inf) values")
-        if len(set(image_ids)) != len(image_ids) or any(not i for i in image_ids):
-            raise ValueError("Mã ảnh thiếu hoặc trùng")
-        self.features = arr
+        """Cố định ma trận độc lập với vùng nhớ đầu vào để giữ nguyên thứ hạng."""
+        self.features = validate_index(features, image_ids).copy()
         self.image_ids = list(image_ids)
         self.db_path = Path(db_path) if db_path else None
 
@@ -44,7 +36,13 @@ class ImageSearchEngine:
         """Giữ thứ tự chỉ mục khi nhiều ảnh có cùng khoảng cách."""
         if metric not in SUPPORTED_METRICS:
             raise ValueError(f"UNSUPPORTED_SEARCH_METRIC {metric}")
-        query = np.asarray(query_vector, dtype=np.float32).flatten()
+        if isinstance(top_k, (bool, np.bool_)) or not isinstance(top_k, (int, np.integer)):
+            raise ValueError("K phải là số nguyên")
+        raw = np.asarray(query_vector)
+        if raw.dtype.kind not in "iuf":
+            raise ValueError("Vector truy vấn phải chứa số thực")
+        with np.errstate(over="ignore"):
+            query = raw.astype(np.float32).ravel().astype(np.float64)
         if not np.all(np.isfinite(query)):
             raise ValueError("Query vector contains non-finite (NaN/Inf) values")
         if self.features.shape[0] == 0 or top_k <= 0:
@@ -54,20 +52,19 @@ class ImageSearchEngine:
                 f"Query dimension ({query.shape[0]}) != feature dimension ({self.features.shape[1]})"
             )
 
+        # Bình phương float32 có thể tràn hoặc về 0 ngay cả khi đầu vào hữu hạn.
+        matrix = self.features.astype(np.float64)
         if metric == "cosine":
             norm_q = np.linalg.norm(query)
-            feats_norm = np.linalg.norm(self.features, axis=1, keepdims=True)
-            if not norm_q or not np.all(feats_norm):
+            norms = np.linalg.norm(matrix, axis=1)
+            if not norm_q or not np.all(norms):
                 raise ValueError("Cosine không xác định với vector không")
-            q_norm = query / (norm_q + 1e-8)
-            f_norm = self.features / (feats_norm + 1e-8)
-            scores = np.dot(f_norm, q_norm)
-            top_indices = np.argsort(-scores, kind="stable")[:top_k]
-            distances = 1.0 - scores[top_indices]
+            scores = (matrix @ (query / norm_q)) / norms
+            dists = 1.0 - np.clip(scores, -1.0, 1.0)
         else:
-            dists = np.linalg.norm(self.features - query, axis=1)
-            top_indices = np.argsort(dists, kind="stable")[:top_k]
-            distances = dists[top_indices]
+            dists = np.linalg.norm(matrix - query, axis=1)
+        top_indices = np.argsort(dists, kind="stable")[:top_k]
+        distances = dists[top_indices]
 
         results = []
         for rank, idx in enumerate(top_indices):

@@ -1,4 +1,4 @@
-"""Kiem thu don vi cho module trich xuat histogram, search engine va evidence packager."""
+"""Đối chiếu đặc trưng màu, thứ hạng và gói bằng chứng."""
 
 import tempfile
 import unittest
@@ -15,6 +15,53 @@ from scripts.verify_system_paths_integrity import _verify_sqlite_entity_roundtri
 
 
 class TestFeaturesAndRetrieval(unittest.TestCase):
+    """Kiểm tra từng bước từ điểm ảnh đến gói bằng chứng."""
+
+    def test_rgb_bins_and_input_contract(self) -> None:
+        """Ba màu cơ bản có sắc độ OpenCV lần lượt bằng 0, 60 và 120."""
+        pixels = np.array([[[255, 0, 0], [0, 255, 0], [0, 0, 255]]], dtype=np.uint8)
+        vec = extract_hsv_histogram(pixels)
+        np.testing.assert_array_equal(np.flatnonzero(vec), [63, 191, 383])
+        np.testing.assert_allclose(vec[vec > 0], 1 / 3)
+        for bad in (pixels.astype(float), pixels[:0], pixels[:, :, :2]):
+            with self.assertRaises(ValueError):
+                extract_hsv_histogram(bad)
+        with self.assertRaises(ValueError):
+            extract_hsv_histogram(pixels, bins=(0, 8, 8))
+
+    def test_scale_and_stable_order(self) -> None:
+        """Đổi thang đo và đổi khoảng cách vẫn giữ thứ tự của cặp đồng hạng."""
+        for scale in (1e-30, 1.0, 1e30):
+            data = np.array([[0, 1], [1, 0], [1, 0], [-1, 0]], dtype=np.float32) * scale
+            engine = ImageSearchEngine(data, ["a", "b", "c", "d"])
+            query = data[1].copy()
+            data[:] = 0
+            for metric in ("euclidean", "cosine") * 2:
+                hits = engine.search(query, 20, metric)
+                self.assertEqual([h["item_id"] for h in hits], list("bcad"))
+                self.assertTrue(all(np.isfinite(h["distance"]) for h in hits))
+                if metric == "cosine":
+                    self.assertEqual([h["distance"] for h in hits], [0, 0, 1, 2])
+
+    def test_invalid_index_and_query(self) -> None:
+        """Từ chối dữ liệu sai trước khi xuất chỉ mục hoặc trả thứ hạng."""
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "index"
+            for ids in (["a"], ["a", "a"], ["a", " "]):
+                with self.assertRaises(ValueError):
+                    save_feature_index(np.eye(2), ids, out)
+                self.assertFalse(out.exists())
+            _, path = save_feature_index(np.eye(2), ["a", "b"], out)
+            path.write_text('{"a": 1, "b": 2}', encoding="utf8")
+            with self.assertRaises(ValueError):
+                load_feature_index(out)
+        engine = ImageSearchEngine(np.eye(2), ["a", "b"])
+        for vector in ([0, 0], [np.inf, 1], [np.nan, 0], [1j, 0], [1, 2, 3]):
+            with self.assertRaises(ValueError):
+                engine.search(np.asarray(vector), metric="cosine")
+        with self.assertRaises(ValueError):
+            engine.search(np.ones(2), top_k=True)
+
     def test_sqlite_evidence_joins_images_without_exposing_answers(self) -> None:
         checks, telemetry = _verify_sqlite_entity_roundtrip()
         self.assertEqual(telemetry["sqlite_general_info_rows"], 2)
@@ -45,7 +92,7 @@ class TestFeaturesAndRetrieval(unittest.TestCase):
 
     def test_search_engine_top_k(self):
         feats = np.zeros((10, 512), dtype=np.float32)
-        feats[3] = 1.0  # Hoan toan giong
+        feats[3] = 1.0  # Trùng vector truy vấn
         ids = [f"img_{i}" for i in range(10)]
 
         engine = ImageSearchEngine(feats, ids)
