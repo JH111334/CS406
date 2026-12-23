@@ -1,8 +1,5 @@
-"""Xay dung database metadata SQLite tu cac bang JSONL thuc the van hoa.
+"""Tạo cơ sở dữ liệu SQLite từ catalog thực thể văn hóa JSONL."""
 
-Đọc catalog JSONL đã chỉ định và tạo database SQLite
-metadata.db voi cac chi muc ho tro truy van nhanh online.
-"""
 
 from __future__ import annotations
 
@@ -10,26 +7,12 @@ import json
 import logging
 import sqlite3
 from pathlib import Path
-from typing import Any
 
 logger = logging.getLogger(__name__)
 
 
-def build_metadata_database(
-    catalog_dir: Path,
-    output_db_path: Path,
-) -> Path:
-    """Bien dich cac bang JSONL vao co so du lieu SQLite."""
-    catalog_dir = Path(catalog_dir)
-    output_db_path = Path(output_db_path)
-    output_db_path.parent.mkdir(parents=True, exist_ok=True)
-
-    if output_db_path.exists():
-        output_db_path.unlink()
-
-    conn = sqlite3.connect(str(output_db_path))
-    cursor = conn.cursor()
-
+def _create_schema(cursor: sqlite3.Cursor) -> None:
+    """Dùng cùng lược đồ cho mọi tập con của catalog."""
     cursor.execute("PRAGMA synchronous = OFF;")
     cursor.execute("PRAGMA journal_mode = MEMORY;")
     cursor.execute("PRAGMA temp_store = MEMORY;")
@@ -93,7 +76,9 @@ def build_metadata_database(
         """
     )
 
-    # 1. Nap image_assets
+
+def _load_image_assets(catalog_dir: Path, cursor: sqlite3.Cursor) -> None:
+    """Nạp bảng image_assets nếu có tệp nguồn."""
     assets_file = catalog_dir / "image_assets.jsonl"
     if assets_file.exists():
         rows = []
@@ -117,7 +102,9 @@ def build_metadata_database(
             rows,
         )
 
-    # 2. Nap entities
+
+def _load_entities(catalog_dir: Path, cursor: sqlite3.Cursor) -> None:
+    """Nạp bảng entities nếu có tệp nguồn."""
     entities_file = catalog_dir / "entities.jsonl"
     if entities_file.exists():
         rows = []
@@ -144,7 +131,9 @@ def build_metadata_database(
             rows,
         )
 
-    # 3. Nap gallery_items
+
+def _load_gallery_items(catalog_dir: Path, cursor: sqlite3.Cursor) -> None:
+    """Nạp bảng gallery_items nếu có tệp nguồn."""
     items_file = catalog_dir / "gallery_items.jsonl"
     if items_file.exists():
         rows = []
@@ -169,7 +158,9 @@ def build_metadata_database(
             rows,
         )
 
-    # 4. Nap item_entity_links
+
+def _load_item_entity_links(catalog_dir: Path, cursor: sqlite3.Cursor) -> None:
+    """Nạp bảng item_entity_links nếu có tệp nguồn."""
     links_file = catalog_dir / "item_entity_links.jsonl"
     if links_file.exists():
         rows = []
@@ -190,7 +181,9 @@ def build_metadata_database(
             rows,
         )
 
-    # 5. Nap general_info
+
+def _load_general_info(catalog_dir: Path, cursor: sqlite3.Cursor) -> None:
+    """Nạp bảng general_info nếu có tệp nguồn."""
     info_file = catalog_dir / "general_info_table.jsonl"
     if info_file.exists():
         rows = []
@@ -224,7 +217,29 @@ def build_metadata_database(
             rows,
         )
 
-    # Tao cac chi muc (Indices)
+
+def build_metadata_database(
+    catalog_dir: Path,
+    output_db_path: Path,
+) -> Path:
+    """Tạo mới cơ sở dữ liệu và chỉ mục cho từng bảng nguồn."""
+    catalog_dir = Path(catalog_dir)
+    output_db_path = Path(output_db_path)
+    output_db_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if output_db_path.exists():
+        output_db_path.unlink()
+
+    conn = sqlite3.connect(str(output_db_path))
+    cursor = conn.cursor()
+
+    _create_schema(cursor)
+    _load_image_assets(catalog_dir, cursor)
+    _load_entities(catalog_dir, cursor)
+    _load_gallery_items(catalog_dir, cursor)
+    _load_item_entity_links(catalog_dir, cursor)
+    _load_general_info(catalog_dir, cursor)
+
     cursor.executescript(
         """
         CREATE INDEX IF NOT EXISTS idx_assets_sha256 ON image_assets(sha256);

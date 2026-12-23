@@ -98,10 +98,8 @@ def _unique(rows: list[dict[str, Any]], key: str) -> dict[str, dict[str, Any]]:
     return result
 
 
-def build_gallery(
-    bundle: Path, output: Path, lexicon_path: Path | None = None, *, expected_manifest_sha256: str | None = None
-) -> dict[str, Any]:
-    """Gộp ảnh theo SHA-256 và giữ tất cả lần xuất hiện."""
+def _read_manifest(bundle: Path, expected_manifest_sha256: str | None) -> tuple[dict[str, Any], str, str]:
+    """Chỉ nhận bundle đã xác minh byte nguồn."""
     if not (bundle / "READY").is_file() or (bundle / "FAILED").exists():
         raise ValueError("BUNDLE_NOT_READY")
     manifest_bytes = _scoped(bundle, "MANIFEST.json").read_bytes()
@@ -116,17 +114,14 @@ def build_gallery(
     source_sha = manifest["input_sha256"]
     if not re.fullmatch(r"[0-9a-f]{64}", source_sha):
         raise ValueError("INVALID_CANONICAL_SHA")
-    gallery_id = "crawl_" + _digest((source_sha + "unique-asset-v2").encode())[:24]
-    documents = _unique(_rows(bundle, manifest, "documents"), "doc_id")
-    assets = _unique(_rows(bundle, manifest, "image_assets"), "asset_id")
-    occurrences = _unique(_rows(bundle, manifest, "document_images"), "occurrence_id")
-    lexicon_bytes = lexicon_path.read_bytes() if lexicon_path else None
-    lexicon = _lexicon(lexicon_bytes)
-    subject_ids = {
-        _alias_key(alias): entry["entity_id"]
-        for entry in lexicon for alias in [entry["label"], *entry["aliases"]]
-    }
-    items: dict[str, dict[str, Any]] = {}
+    return manifest, manifest_sha256, source_sha
+
+
+def _collect_origins(
+    occurrences: dict[str, dict[str, Any]], documents: dict[str, dict[str, Any]],
+    assets: dict[str, dict[str, Any]], subject_ids: dict[str, str], lexicon: tuple[dict[str, Any], ...],
+) -> dict[str, list[dict[str, Any]]]:
+    """Giữ nguồn gốc từng lần xuất hiện ngay cả khi ảnh trùng byte."""
     origin_by_asset: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for occurrence in occurrences.values():
         asset_id = occurrence["asset_id"]
@@ -157,6 +152,15 @@ def build_gallery(
             "source_title_nfc": title, "source_caption_nfc": caption,
             "entity_mentions": [entity, *_caption_mentions(caption, lexicon)],
         })
+    return origin_by_asset
+
+
+def _gallery_items(
+    bundle: Path, gallery_id: str, assets: dict[str, dict[str, Any]],
+    origin_by_asset: dict[str, list[dict[str, Any]]],
+) -> dict[str, dict[str, Any]]:
+    """Gộp ảnh sau khi đối chiếu SHA-256 và mã tài sản."""
+    items: dict[str, dict[str, Any]] = {}
     for asset_id, origins in sorted(origin_by_asset.items()):
         asset = assets[asset_id]
         data = _scoped(bundle, asset["blob_uri"]).read_bytes()
@@ -173,21 +177,47 @@ def build_gallery(
                 "source_occurrences": sorted(origins, key=lambda row: row["occurrence_id"]),
             },
         }
+    return items
+
+
+def _normalization_counts(items: dict[str, dict[str, Any]]) -> tuple[int, int, int]:
+    """Mỗi ảnh chỉ đóng góp một lần cho mỗi phép chuẩn hóa."""
+    mpo_items = 0
+    exif_items = 0
+    derived_items = 0
+    for row in items.values():
+        occs = row["metadata"]["source_occurrences"]
+        if any((o.get("source_media") or {}).get("mpo_normalized") for o in occs):
+            mpo_items += 1
+        if any((o.get("source_media") or {}).get("exif_transposed") for o in occs):
+            exif_items += 1
+        if any((o.get("normalized_derivative") or {}).get("verified") for o in occs):
+            derived_items += 1
+    return mpo_items, exif_items, derived_items
+
+
+def build_gallery(
+    bundle: Path, output: Path, lexicon_path: Path | None = None, *, expected_manifest_sha256: str | None = None
+) -> dict[str, Any]:
+    """Gộp ảnh theo SHA-256 và giữ tất cả lần xuất hiện."""
+    manifest, manifest_sha256, source_sha = _read_manifest(bundle, expected_manifest_sha256)
+    gallery_id = "crawl_" + _digest((source_sha + "unique-asset-v2").encode())[:24]
+    documents = _unique(_rows(bundle, manifest, "documents"), "doc_id")
+    assets = _unique(_rows(bundle, manifest, "image_assets"), "asset_id")
+    occurrences = _unique(_rows(bundle, manifest, "document_images"), "occurrence_id")
+    lexicon_bytes = lexicon_path.read_bytes() if lexicon_path else None
+    lexicon = _lexicon(lexicon_bytes)
+    subject_ids = {
+        _alias_key(alias): entry["entity_id"]
+        for entry in lexicon for alias in [entry["label"], *entry["aliases"]]
+    }
+    origin_by_asset = _collect_origins(occurrences, documents, assets, subject_ids, lexicon)
+    items = _gallery_items(bundle, gallery_id, assets, origin_by_asset)
     output.mkdir(parents=True, exist_ok=False)
     try:
         payload = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in items.values())
         (output / "gallery_items.jsonl").write_bytes(payload.encode())
-        mpo_items = 0
-        exif_items = 0
-        derived_items = 0
-        for row in items.values():
-            occs = row["metadata"]["source_occurrences"]
-            if any((o.get("source_media") or {}).get("mpo_normalized") for o in occs):
-                mpo_items += 1
-            if any((o.get("source_media") or {}).get("exif_transposed") for o in occs):
-                exif_items += 1
-            if any((o.get("normalized_derivative") or {}).get("verified") for o in occs):
-                derived_items += 1
+        mpo_items, exif_items, derived_items = _normalization_counts(items)
         result = {
             "gallery_id": gallery_id, "status": "draft", "schema_version": "cs406-v1.2",
             "source_bundle_sha256": manifest_sha256, "source_canonical_sha256": source_sha,
