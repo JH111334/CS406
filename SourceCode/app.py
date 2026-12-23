@@ -16,7 +16,7 @@ st.title("Tìm ảnh theo màu")
 gallery, study = st.tabs(["Kho ảnh", "Truy xuất đoạn văn"])
 with study:
     st.caption("Vi-WIT-M2KR · 1.000 truy vấn, 50.000 đoạn văn. Các điểm này chỉ áp dụng cho văn bản.")
-    with (ROOT / "experiment/retrieval/stage1_viwit_summary.csv").open(encoding="utf-8-sig") as stream:
+    with (ROOT / "results/retrieval/summary.csv").open(encoding="utf-8-sig") as stream:
         st.table([{"Bộ mã hóa": r["system"], "Recall@10": f"{float(r['recall@10']):.2%}",
                    "MRR@10": r["mrr@10"]} for r in csv.DictReader(stream)])
 with gallery:
