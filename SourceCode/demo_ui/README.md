@@ -1,4 +1,4 @@
-# VCQA - Văn hóa việt nam
+# CS406 · Truy xuất ảnh văn hóa Việt Nam
 
 Giao diện truy xuất ảnh CS406. Chạy độc lập với ứng dụng hiện có trong SourceCode/app.py.
 

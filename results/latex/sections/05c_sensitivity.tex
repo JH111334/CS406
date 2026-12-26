@@ -1,0 +1,98 @@
+\section{Độ nhạy của thứ hạng theo ảnh truy vấn}
+\label{sec:visual-stability}
+
+Một hệ thống tìm ảnh có thể giữ nguyên kết quả khi tệp bị nén lại, nhưng đổi ứng viên đầu chỉ vì vùng phông nền bị cắt bớt. Hai hiện tượng này liên quan đến những thuộc tính khác nhau của biểu diễn. Nén làm thay đổi giá trị màu tại nhiều vị trí, còn cắt ảnh làm thay đổi tỷ lệ diện tích mà mỗi vùng đóng góp. Để phân biệt hai tác động, thí nghiệm bổ sung giữ cố định kho ảnh và chỉ biến đổi ảnh truy vấn. Câu hỏi đặt ra là liệu những biến đổi thường gặp khi chuẩn bị ảnh đầu vào có làm thay đổi thứ tự ưu tiên giữa các ứng viên hay không.
+
+\subsection{Đối chứng ở mức điểm ảnh}
+
+Mỗi ảnh trong mẫu bảy ảnh lần lượt làm truy vấn. Sáu ảnh còn lại giữ nguyên trong toàn bộ phép so sánh của truy vấn đó. Sau khi biến đổi, mã ảnh nguồn vẫn bị loại khỏi tập ứng viên, kể cả khi tệp mới có mã băm khác. Nếu chỉ loại theo byte, một phiên bản nén của chính truy vấn có thể tìm lại ảnh gốc và che khuất thay đổi giữa sáu láng giềng cần khảo sát. Trước khi tính khoảng cách, cả 512 giá trị của mỗi histogram gốc đều được đối chiếu với bảng đếm điểm ảnh đã lưu sau chuẩn hóa.
+
+Hai biến đổi đầu là các đối chứng bảo toàn màu. Lật ngang đảo chiều trái phải. Dịch vòng một nửa chiều cao và một nửa chiều rộng, làm tròn xuống theo số điểm ảnh, đưa phần giữa ảnh về gần các góc. Phép thứ hai có thể cắt một chủ thể thành nhiều phần rời nhau nhưng vẫn bảo toàn từng bộ ba RGB. Theo định nghĩa histogram, cả hai phải giữ nguyên mọi khoảng cách đến kho. Kết quả tính trên bảy ảnh thỏa mãn điều kiện này ở từng ô màu, qua đó kiểm tra đồng thời bước giải mã và đường tính đặc trưng.
+
+Năm biến đổi còn lại được áp dụng độc lập từ ảnh RGB ban đầu. Lần nén lại dùng JPEG với tham số chất lượng 40 và lấy mẫu màu 4:2:0. Phép thu nhỏ dùng nội suy theo diện tích, giảm mỗi chiều còn một nửa. Phép cắt bỏ một phần tám kích thước tại mỗi biên, làm tròn xuống, nên vùng giữa giữ xấp xỉ $9/16$ diện tích ảnh. Hai phép điều chỉnh cường độ nhân trực tiếp ba kênh RGB với $0{,}75$ hoặc $1{,}25$, làm tròn về số nguyên gần nhất và giới hạn ở 255. Đây là biến đổi trên ảnh đã mã hóa, chưa mô phỏng đầy đủ quá trình thay đổi phơi sáng của máy ảnh.
+
+\subsection{Độ ổn định ở ba mức}
+
+Gọi $q_i$ và $q'_i$ là histogram trước và sau khi biến đổi truy vấn $i$. Độ dịch chuyển của đặc trưng là $\delta_i=\lVert q'_i-q_i\rVert_2$. Với từng hàm khoảng cách, ký hiệu $T_i(k)$ và $T'_i(k)$ là hai tập gồm $k$ ứng viên đầu. Số lượt giữ nguyên hạng đầu và tổng số phần tử chung của ba hạng đầu được tính thống nhất bằng
+\[
+ C_k=\sum_{i=1}^{7}\bigl|T_i(k)\cap T'_i(k)\bigr|,
+ \qquad k\in\{1,3\}.
+\]
+Giá trị lớn nhất tương ứng là 7 và 21. Một thay đổi giữa hai ứng viên đầu có thể làm giảm $C_1$ mà vẫn giữ nguyên $C_3$. Để nhận biết cả sự xáo trộn bên trong danh sách, gọi $r_i(a)$ là hạng của ứng viên $a$ trước biến đổi và $r'_i(a)$ là hạng sau biến đổi. Số cặp đảo thứ tự là
+\[
+ D=\sum_{i=1}^{7}\sum_{\{a,b\}\subset A_i}
+ \mathbf{1}\bigl[(r_i(a)-r_i(b))(r'_i(a)-r'_i(b))<0\bigr],
+\]
+trong đó $A_i$ gồm sáu ứng viên của truy vấn $i$. Mỗi cặp chỉ được đếm một lần, cho tổng cộng $7\binom{6}{2}=105$ phép đối chiếu. Các hạng được lấy trước khi làm tròn khoảng cách hiển thị.
+
+\begin{table}[!t]
+\centering\small
+\caption{Thứ hạng sau biến đổi trên bảy ảnh. Cột $\delta_{50}$ là trung vị độ dịch chuyển. Hai cột cuối lần lượt ghi $C_1/C_3/D$ cho khoảng cách Euclid và $1-\mathrm{cosine}$.}
+\label{tab:visual-shifts}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Biến đổi & $\delta_{50}$ & Euclid & Cosine\\
+\midrule
+Lật ngang & 0 & 7 / 21 / 0 & 7 / 21 / 0\\
+Dịch vòng & 0 & 7 / 21 / 0 & 7 / 21 / 0\\
+JPEG 40 & 0,0233 & 7 / 21 / 0 & 7 / 21 / 3\\
+Thu nhỏ & 0,0088 & 7 / 21 / 0 & 7 / 20 / 2\\
+Cắt giữa & 0,0591 & 6 / 19 / 6 & 7 / 18 / 9\\
+Giảm sáng & 0,1524 & 3 / 18 / 13 & 4 / 17 / 16\\
+Tăng sáng & 0,1168 & 3 / 20 / 6 & 6 / 17 / 11\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:visual-shifts} cho thấy cùng một thao tác có thể dẫn đến hai đánh giá khác nhau tùy độ sâu danh sách. Khi tăng sáng, Euclid đổi ứng viên đầu ở bốn truy vấn nhưng vẫn giữ 20 trong 21 vị trí nếu chỉ xét thành viên của ba hạng đầu. Cosine giữ được sáu ứng viên đầu, song chỉ còn 17 thành viên chung ở độ sâu ba. Trên mẫu này, nếu người dùng chỉ xem một ảnh, tiêu chí ưu tiên sẽ khác khi người dùng được xem đồng thời ba ảnh.
+
+Độ dịch chuyển nhỏ cũng chưa bảo đảm thứ tự ổn định. Sau thu nhỏ, trung vị $\delta_i$ thấp hơn khi nén JPEG, nhưng cosine lại mất một thành viên trong ba hạng đầu. Khác biệt nằm ở vị trí của truy vấn so với ranh giới giữa các ứng viên. Một thay đổi nhỏ gần ranh giới có thể quan trọng hơn một thay đổi lớn dọc theo ranh giới đó.
+
+\subsection{Khoảng cách đến ranh giới đổi hạng}
+
+Xét một truy vấn có histogram $q$ và ứng viên đầu duy nhất $a$, với $a$ cũng ký hiệu vector đặc trưng. Với Euclid, mỗi ứng viên $b$ còn lại xác định một mặt phẳng trung trực. Khoảng cách từ $q$ tới mặt phẳng gần nhất là
+\begin{equation}
+ \rho_E(q)=\min_{b\ne a}
+ \frac{\lVert q-b\rVert_2^2-\lVert q-a\rVert_2^2}
+ {2\lVert a-b\rVert_2}.
+ \label{eq:visual-euclidean}
+\end{equation}
+Thay $q$ bằng $q+e$ làm tử số thay đổi một lượng $2e^\top(a-b)$. Bất đẳng thức Cauchy--Schwarz cho thấy nếu $\lVert e\rVert_2<\rho_E(q)$ thì dấu của mọi chênh lệch được giữ nguyên. Đối với cosine, đặt $\hat a=a/\lVert a\rVert_2$ và định nghĩa tương tự cho $b$. Vì chuẩn của truy vấn giống nhau khi so các ứng viên, điều kiện ưu tiên $a$ rút gọn thành $q^\top(\hat a-\hat b)>0$. Bán kính tương ứng là
+\begin{equation}
+ \rho_C(q)=\min_{b\ne a}
+ \frac{q^\top(\hat a-\hat b)}
+ {\lVert\hat a-\hat b\rVert_2}.
+ \label{eq:visual-cosine}
+\end{equation}
+
+Hai biểu thức sử dụng cùng thang dịch chuyển Euclid trên histogram chuẩn hóa L1, dù cách chọn ứng viên đầu khác nhau. Các histogram trong mẫu đều khác nhau và có chuẩn dương. Ngưỡng này là điều kiện đủ. Vượt qua ngưỡng chỉ cho biết độ lớn nhiễu đã đủ để \emph{có thể} đổi hạng theo một hướng nào đó. Phép biến đổi thực tế có thể dịch truy vấn theo hướng khác.
+
+\begin{table}[!t]
+\centering\small
+\caption{Khoảng cách đến ranh giới gần nhất. Mã ảnh ứng viên ở hai cột giữa là kết quả trên ảnh chưa biến đổi.}
+\label{tab:visual-radii}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Truy vấn & Đầu Euclid & Đầu cosine & $\rho_E$ & $\rho_C$\\
+\midrule
+6   & 212 & 212 & 0,00468 & 0,02345\\
+90  & 212 & 212 & 0,00330 & 0,03343\\
+93  & 196 & 196 & 0,01201 & 0,03841\\
+191 & 195 & 93  & 0,00478 & 0,00286\\
+195 & 93  & 93  & 0,00349 & 0,00695\\
+196 & 93  & 93  & 0,04974 & 0,05719\\
+212 & 90  & 90  & 0,02824 & 0,02030\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Truy vấn 196 có bán kính lớn nhất ở cả hai cột của Bảng~\ref{tab:visual-radii}. Nén JPEG làm histogram dịch $0{,}01439$, còn thu nhỏ làm dịch $0{,}02351$. Cả hai đều thấp hơn hai ngưỡng nên ứng viên đầu chắc chắn được giữ lại. Sau khi giảm sáng, độ dịch chuyển lên tới $0{,}20018$ nhưng ảnh 93 vẫn đứng đầu theo cả hai độ đo. Nếu xét cả bảy truy vấn, khi cắt giữa không ảnh nào còn nằm trong bán kính bảo đảm của chính nó, dù sáu truy vấn giữ hạng đầu theo Euclid và cả bảy giữ hạng đầu theo cosine.
+
+\subsection{Hàm ý cho thiết kế biểu diễn thị giác}
+
+Điểm đáng chú ý của ảnh 196 chính là \emph{độ ổn định của một nhầm lẫn}. Trong cả bảy biến đổi, ảnh Hát Xoan 93 vẫn gần truy vấn Tuồng 196 hơn ảnh Tuồng 195. Khoảng cách an toàn lớn chỉ xác nhận sự tách biệt theo màu. Dùng khoảng cách đó như độ tin cậy cho tên loại hình nghệ thuật sẽ khiến hệ thống tin nhất vào một cặp ảnh khác loại.
+
+Điều này gợi ý một phép đối chứng cho bộ mã hóa học sâu. Trước hết, giữ nguyên danh sách ứng viên và đo mức thay đổi thứ hạng khi nén hoặc thay đổi cường độ. Sau đó, kiểm tra riêng các cặp ảnh cùng loại hình nhưng khác phông nền và các cặp khác loại hình có bảng màu gần nhau. Với nhóm thứ hai, cần quan sát liệu biểu diễn theo mảnh ảnh có dành đủ trọng số cho quan hệ giữa người và trang phục hay vẫn ưu tiên màu của sân khấu. Có thể so sánh vector toàn ảnh với vector gộp từ các vùng người và trang phục khi giữ nguyên bộ mã hóa. Kết quả trên ảnh bị cắt cần được phân tầng theo việc vùng chứa dấu hiệu nhận dạng còn hiện diện hay đã mất.
+
+Đây là hướng kiểm chứng tiếp theo. Bảy ảnh được chọn để phân tích cơ chế, cùng một ứng viên xuất hiện lại ở nhiều truy vấn và các biến đổi cùng xuất phát từ một ảnh. Vì vậy, 105 cặp thứ tự trong mỗi điều kiện không tạo thành 105 quan sát độc lập. Chỉ số ổn định cũng không thay thế độ chính xác trên một tập ảnh được gán nhãn liên quan. Kết quả truy xuất đoạn trên Vi-WIT có đơn vị đánh giá khác và chưa thể trả lời trực tiếp câu hỏi về nhận diện loại hình trong mẫu này.

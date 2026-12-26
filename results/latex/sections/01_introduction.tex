@@ -1,0 +1,8 @@
+\section{Đặt vấn đề}
+Các kho ảnh văn hóa lưu giữ nhiều cách thể hiện của cùng một đối tượng. Ánh sáng, góc chụp và bối cảnh có thể thay đổi đáng kể giữa hai lần ghi hình. Ngược lại, những đối tượng khác nhau đôi khi có bố cục và màu sắc gần giống nhau. Với một hệ thống truy xuất, khó khăn nằm ở việc xác định chi tiết nào còn giá trị nhận diện khi điều kiện ghi hình thay đổi.
+
+Phân bố màu mô tả toàn ảnh với chi phí thấp nhưng bỏ qua vị trí các điểm ảnh. Bộ mã hóa thị giác dựa trên Transformer giữ thông tin vị trí và cho phép các vùng trao đổi thông tin \cite{vit}. Khi truy vấn có thêm câu hỏi, mô hình còn phải xác định thuộc tính thị giác nào liên quan đến điều người dùng muốn biết \cite{radford2021clip,li2023blip2}. Một biểu diễn có thể đưa nhiều ảnh cùng chủ đề lên đầu danh sách mà vẫn bỏ sót chi tiết phân biệt hai đối tượng.
+
+Nghiên cứu khảo sát vai trò của thông tin không gian trong xếp hạng ảnh và ảnh hưởng của cách kết hợp ảnh với câu hỏi đến thứ hạng đoạn văn. Phần đánh giá mở rộng đến bước sinh đáp án nhằm xác định những trường hợp tư liệu bổ sung làm thay đổi tên gọi mà mô hình suy ra từ ảnh.
+
+Phép thử trên bảy ảnh minh họa giới hạn của đặc trưng màu. Vi-WIT-M2KR cung cấp đoạn tham chiếu để so sánh các bộ mã hóa, còn VietCultureVQA cho phép đối chiếu đáp án theo từng câu hỏi. Ba phép đo này phản ánh những khâu khác nhau của hệ thống. Riêng độ chính xác truy xuất ảnh trên quy mô toàn kho vẫn cần một bộ nhãn liên quan độc lập.

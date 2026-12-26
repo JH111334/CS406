@@ -1,0 +1,19 @@
+{
+  "source_sha256": {
+    "A1_MATCHING_SUMMARY.json": "7b41c0d6d50cd0f773918fe6bab2a33c0dbb30bc858c971b39a72c8c4e719700",
+    "gv-curated-cpu-parity-receipt.json": "31155a205c81ee6183c7bf896da0604844d8d365dacbf48a51deacd4d3a6fa1a"
+  },
+  "by_asset": 482,
+  "by_occurrence": 581,
+  "funnel": {
+    "evaluated": 581,
+    "same_section": 397,
+    "predicate": 46,
+    "both_regions": 14,
+    "confirmed": 6
+  },
+  "prefiltered": 573,
+  "vlm_checked": 8,
+  "asserted_links": 7,
+  "navigation_links": 87
+}

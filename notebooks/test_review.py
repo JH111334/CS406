@@ -11,6 +11,37 @@ from review import by_key, records, select_runs, token_f1, verify_answers, verif
 class ReviewTest(unittest.TestCase):
     """Mỗi ca chỉ thay một nguồn trong bộ nhớ, giữ nguyên tệp gốc."""
 
+    def test_rank_partition(self) -> None:
+        """Kiểm tra đủ tám hệ và thứ tự đầu vào không làm đổi các khoảng hạng."""
+        rows = records("retrieval/all_runs.csv")
+        breakdown = review.verify_depth()
+        self.assertEqual(review.rank_breakdown(rows[::-1]), breakdown)
+        self.assertEqual(len(breakdown), 8)
+        for row in breakdown:
+            total = sum(float(row[k]) for k in ("first", "ranks_2_5", "ranks_6_10", "outside_10"))
+            self.assertAlmostEqual(total, 1, places=7)
+        jina = by_key(breakdown, "system")["D2-JinaCLIPv2"]
+        self.assertEqual(float(jina["first_given_hit"]), 65 / 208)
+
+    def test_no_hits_and_corrupt_funnel(self) -> None:
+        """Không chia cho 0 hoặc gộp hai mẫu số của quan hệ ảnh."""
+        rows = records("retrieval/all_runs.csv")
+        for row in rows:
+            if row["system"] == "B0-BM25" and row["split"] == "test":
+                for key in (*review.METRICS, "hit@1", "hit@5", "hit@10"):
+                    row[key] = "0"
+        result = by_key(review.rank_breakdown(rows), "system")["B0-BM25"]
+        self.assertEqual((result["first_given_hit"], result["mrr_given_hit"]), ("", ""))
+        self.assertEqual(review.verify_relations(), [581, 397, 46, 14, 6])
+        path = "vision/relations.json"
+        original = config(path)
+        for key, invalid in (("by_occurrence", 482), ("vlm_checked", 6), ("asserted_links", 6)):
+            with self.subTest(key=key), patch.object(
+                review, "config", side_effect=lambda p, data={**original, key: invalid}: data if p == path else config(p)
+            ):
+                with self.assertRaises(ValueError):
+                    review.verify_relations()
+
     def test_missing_runs_and_checkpoint_drift(self) -> None:
         """Từng lượt đầy đủ phải có đúng đối chứng và đúng trọng số."""
         path = "retrieval/all_runs.csv"

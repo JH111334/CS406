@@ -1,6 +1,6 @@
 # Định danh ảnh và thực thể CS406
 
-Tạo gallery item nháp từ bundle section semeval v2.2. Mỗi ảnh có một item trong gallery và giữ mọi lần xuất hiện ở nguồn.
+Bước [định danh](../../SourceCode/preprocessing/gallery_identity.py) tạo danh mục nháp từ gói dữ liệu theo mục, phiên bản 2.2. Mỗi ảnh có một mã định danh và giữ mọi lần xuất hiện ở nguồn. [Chỉ mục HSV](../ARCHITECTURE.md) đọc thư mục ảnh riêng, không yêu cầu gói đầu vào này.
 
 ## Đầu vào
 

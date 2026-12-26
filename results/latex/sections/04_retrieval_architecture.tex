@@ -1,0 +1,82 @@
+\section{Phương pháp mã hóa đa phương thức}
+Gọi $I$ là ảnh, $q$ là câu hỏi và $d$ là đoạn ứng viên. D2 và Q1--Q4 tạo vector truy vấn $u=f(I,q)$ và vector tư liệu $v=g(d)$ cùng số chiều trong từng hệ thống. Sau chuẩn hóa L2, điểm xếp hạng là $s(u,v)=u^\top v$. Hệ thống mã hóa trước các đoạn và chỉ tính lại vector truy vấn khi đầu vào thay đổi. Hình~\ref{fig:encoders} chỉ ra vị trí kết hợp thông tin của ba kiến trúc.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+ box/.style={draw=csink,fill=cslight,minimum height=9mm,minimum width=2.85cm,align=center,font=\small},
+ active/.style={box,fill=csink,text=white},
+ arr/.style={-{Stealth[length=2mm]},thick,csink}]
+\node[anchor=west,font=\bfseries] at (0,3.96) {D2};
+\node[box] (i) at (2.7,4.55) {Ảnh};
+\node[box] (t) at (2.7,3.37) {Câu hỏi};
+\node[box] (vi) at (6.52,4.55) {EVA02-ViT};
+\node[box] (te) at (6.52,3.37) {XLM-RoBERTa};
+\node[box] (mix) at (10.66,3.96) {Tổng có trọng số};
+\node[box] (out) at (14.8,3.96) {1.024 chiều};
+\draw[arr](i)--(vi);\draw[arr](t)--(te);
+\draw[arr](vi.east)--([yshift=2mm]mix.west);
+\draw[arr](te.east)--([yshift=-2mm]mix.west);
+\draw[arr](mix)--(out);
+\draw[gray!55] (0,2.6)--(16.37,2.6);
+\node[anchor=west,font=\bfseries] at (0,1.17) {Q3};
+\node[box] (im) at (2.7,1.82) {Ảnh và câu hỏi};
+\node[active] (qm) at (6.52,1.82) {Q-Former};
+\node[box] (txt) at (2.7,.54) {Câu hỏi};
+\node[box] (ph) at (6.52,.54) {PhoBERT-v2};
+\node[active] (gate) at (10.66,1.17) {Cộng có cổng};
+\node[box] (o) at (14.8,1.17) {256 chiều};
+\draw[arr](im)--(qm);\draw[arr](txt)--(ph);
+\draw[arr](qm.east)--([yshift=2mm]gate.west);
+\draw[arr](ph.east)--([yshift=-2mm]gate.west);
+\draw[arr](gate)--(o);
+\draw[gray!55] (0,-.24)--(16.37,-.24);
+\node[anchor=west,font=\bfseries] at (0,-1.34) {Q4};
+\node[box] (intern) at (2.7,-1.34) {InternViT-300M};
+\node[box] (seq) at (6.52,-1.34) {Token ảnh và chữ};
+\node[active] (lor) at (10.66,-1.34) {LoRA trên Qwen2};
+\node[active] (pro) at (14.8,-1.34) {Chiếu 512 chiều};
+\draw[arr](intern)--(seq);\draw[arr](seq)--(lor);\draw[arr](lor)--(pro);
+\end{tikzpicture}
+\caption{Ba cách mã hóa truy vấn. Khối đậm đánh dấu các thành phần chính có tham số được cập nhật. D2 ghép hai vector cuối. Q3 đọc đặc trưng ảnh bằng Q-Former và bổ sung tiếng Việt qua nhánh dư. Q4 ghép token ảnh với token chữ trước mô hình ngôn ngữ.}
+\label{fig:encoders}
+\end{figure*}
+
+\subsection{D2 kết hợp sau khi mã hóa}
+Trước khi mã hóa bằng Jina-CLIP v2, ảnh có cạnh dài vượt 512 pixel được thu nhỏ theo đúng tỷ lệ khung hình. Nhánh EVA02-ViT tạo vector ảnh $i$. Nhánh XLM-RoBERTa tạo vector câu hỏi $t$ với chế độ dành cho truy vấn. Cả hai có 1.024 chiều và được chuẩn hóa riêng. Đặt $\mathcal N(x)=x/\max(\|x\|_2,10^{-8})$. Khi cố định hai bộ mã hóa, vector dùng để truy xuất là
+\[
+ u=\mathcal N\bigl(\alpha i+(1-\alpha)t\bigr).
+\]
+Trong ba giá trị $\alpha\in\{0{,}3,0{,}5,0{,}7\}$, mức 0,7 cho MRR@10 cao nhất trên tập kiểm định. Với câu hỏi chung như “Đây là gì?”, trọng số ảnh tối thiểu là 0,75. Nếu không có câu hỏi, mô hình chỉ dùng ảnh. Phía tư liệu có thể dùng trọng số ảnh 0,35 khi có ảnh đi kèm. Trong Vi-WIT-M2KR, các đoạn được lập chỉ mục dưới dạng văn bản nên nhánh này chỉ dùng vector chữ.
+
+Với truy vấn cố định, mẫu số chuẩn hóa là hằng số khi xét các đoạn khác nhau. Vì vậy, xếp hạng tương đương với dùng tổng có trọng số của hai điểm $i^\top v$ và $t^\top v$. Có thể lưu lại từng điểm để biết một đoạn được ưu tiên nhờ tín hiệu thị giác hay nhờ câu hỏi. Cách ghép này cho phép thay câu hỏi mà vẫn tái sử dụng vector ảnh.
+
+\subsection{Q1 và Q2 đọc ảnh qua Q-Former}
+Q1 dùng EVA-ViT-g đóng băng để tạo ma trận đặc trưng vùng $F$. Đầu vào của Q-Former 12 tầng trong BLIP-2 gồm 32 truy vấn học được và các token văn bản \cite{li2023blip2}. Trong một đầu chú ý chéo, trạng thái truy vấn $U$ cung cấp phần truy vấn, còn $F$ cung cấp khóa và giá trị theo công thức
+\[
+ C=\operatorname{softmax}\left(
+ d_k^{-1/2}(UW_Q)(FW_K)^\top\right)FW_V .
+\]
+Tự chú ý trong Q-Former cho phép token câu hỏi và truy vấn học được trao đổi thông tin. Nhóm lấy trung bình 32 trạng thái đầu ra tương ứng với các truy vấn, sau đó chiếu xuống 256 chiều. Với đoạn tư liệu không có ảnh, bộ xử lý dùng đặc trưng ảnh trống chung để giữ cùng giao diện đầu vào.
+
+Q2 thêm bộ chuyển đổi hai tầng ở phía câu hỏi. Với token $x$, đầu ra có dạng $x+W_2\operatorname{ReLU}(W_1x+b_1)+b_2$. Nhóm khởi tạo $W_2$ và $b_2$ bằng 0, do đó bộ chuyển đổi giữ nguyên đầu vào ở bước đầu. Cách thiết kế này cho phép học hiệu chỉnh câu hỏi mà vẫn giữ cấu trúc nhánh mã hóa đoạn. Q2 so với Q1 kiểm tra tác dụng của thay đổi đó.
+
+\subsection{Q3 bổ sung biểu diễn tiếng Việt}
+Bộ tiền xử lý tách từ tiếng Việt trước khi đưa câu vào PhoBERT-v2 \cite{nguyen2020phobert}. Q-Former nhận tối đa 128 token văn bản, còn nhánh PhoBERT nhận tối đa 256 token. Nhóm lấy trung bình các trạng thái cuối của PhoBERT trên token hợp lệ và chuẩn hóa. Một mạng hai tầng có chuẩn hóa lớp và hàm GELU chiếu biểu diễn 768 chiều thành vector dư $r$ có 256 chiều.
+
+Gọi $m$ là vector từ nhánh Vi-QM trước chuẩn hóa và $b$ là chỉ báo câu hỏi chung. Cổng kết hợp điều chỉnh trọng số của PhoBERT theo từng chiều
+\[
+ g=\sigma\bigl(W_g[m;r;b]+b_g\bigr),\qquad
+ u=\mathcal N(m+g\odot r).
+\]
+Đầu vào cổng có $256+256+1=513$ phần tử. Phép chiếu cuối của nhánh dư khởi tạo bằng 0. Ở bước đầu, $r=0$ nên biểu diễn trùng với đầu ra chuẩn hóa của nhánh chính nếu cùng trọng số. Khi học, cổng có thể tăng đóng góp của ngôn ngữ ở những chiều hữu ích. So sánh Q3 với Q2 đánh giá cả nhánh dư và cổng, chưa tách riêng từng thành phần.
+
+\subsection{Q4 tinh chỉnh Vintern bằng LoRA}
+Ở Vintern-1B-v3.5, trọng số của InternViT-300M và bộ nối thị giác được giữ cố định \cite{doan2024vintern,vinternmodel}. Token ảnh đứng trước token văn bản đã được thêm chỉ dẫn về vai trò truy vấn hoặc đoạn tư liệu. Nhóm giới hạn phần văn bản ở 192 token. Mô hình Qwen2-0.5B đọc chuỗi này, sau đó hệ thống lấy trung bình các trạng thái cuối tại vị trí hợp lệ. Mạng chiếu hai tầng với GELU tạo vector 512 chiều trước khi chuẩn hóa L2.
+
+LoRA học hai ma trận hạng thấp tại các phép chiếu truy vấn, khóa, giá trị và đầu ra của cơ chế chú ý \cite{hu2022lora}. Với trọng số nền $W_0$, ma trận hiệu dụng khi suy luận là
+\[
+ W=W_0+\frac{\alpha_L}{r_L}BA,\qquad
+ r_L=16,\quad \alpha_L=32 .
+\]
+LoRA dùng tỷ lệ dropout 0,05. Khối ngôn ngữ chỉ cập nhật các tham số thích nghi, còn đầu chiếu được học trực tiếp. Q4 trả vector cho phép xếp hạng tư liệu. Thí nghiệm này không yêu cầu giải mã một câu trả lời.

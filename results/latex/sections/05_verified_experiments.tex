@@ -1,0 +1,168 @@
+\section{Huấn luyện và thiết lập thực nghiệm}
+\subsection{Lựa chọn mẫu âm}
+Để tạo hai mẫu âm cho mỗi truy vấn, chỉ mục toàn văn FTS5 tìm tối đa một đoạn có từ khóa trùng trong bài viết khác. Các mẫu âm còn thiếu được lấy ngẫu nhiên ngoài những bài chứa đoạn dương. Một đoạn khác bài vẫn có thể đúng về nội dung, nên cách lấy mẫu này không loại bỏ hết nguy cơ gán âm sai.
+
+\subsection{Mất mát tương phản}
+Ký hiệu $P_i$ là tập đoạn dương và $A_i$ là các ứng viên được tính cho truy vấn $i$ trong lô nhỏ. Thuật toán gộp mã của các đoạn dương và âm trong lô rồi loại những đoạn chưa gán dương nhưng cùng bài với đoạn đúng của truy vấn. Với nhiệt độ $\tau=0{,}07$, hàm mất mát theo chiều truy vấn đến đoạn là
+\[
+ \mathcal L=-\frac{1}{B}\sum_{i=1}^B
+ \log\frac{\sum_{j\in P_i}\exp(u_i^\top v_j/\tau)}
+ {\sum_{j\in A_i}\exp(u_i^\top v_j/\tau)}.
+\]
+Đây là biến thể học tương phản hỗ trợ nhiều đoạn dương \cite{infonce}. Trong bộ Vi-WIT của nhóm, mỗi truy vấn có một đoạn tham chiếu. Mẫu âm có điểm cao làm tăng mẫu số và tạo tín hiệu mạnh để mô hình hạ điểm của đoạn dễ nhầm.
+
+\begin{table}[!t]
+\centering\small
+\caption{Thiết lập tinh chỉnh trên Vi-WIT-M2KR.}\label{tab:train}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Thành phần & Vi-QM (Q1--Q3) & Vintern (Q4)\\
+\midrule
+Bộ mã hóa ảnh & EVA-ViT-g & InternViT-300M\\
+Số chiều đầu ra & 256 & 512\\
+Tốc độ học & $10^{-5}$ & $2\times10^{-5}$\\
+Tối ưu & AdamW & AdamW\\
+Lô nhỏ $\times$ tích lũy & $2\times8$ & $2\times8$\\
+Cập nhật mỗi lượt & 625 & 625\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theo thiết lập ở Bảng~\ref{tab:train}, nhóm chạy Q1--Q4 với ba hạt giống ngẫu nhiên 17, 42 và 73, sử dụng độ chính xác hỗn hợp BF16. Mỗi lượt đi qua 10.000 truy vấn huấn luyện. Tám lô nhỏ, mỗi lô hai truy vấn, đóng góp vào một lần cập nhật. Nhóm chia mất mát cho số lô tích lũy, chặn chuẩn gradient ở 1 rồi cập nhật bằng AdamW. Như vậy 16 truy vấn đóng góp gradient nhưng tập ứng viên tương phản chỉ được tạo trong từng lô hai truy vấn. D2 giữ nguyên trọng số và dùng một lượt đánh giá.
+
+\subsection{Chỉ số và độ bất định}
+Gọi $r_i$ là hạng của đoạn tham chiếu trong kết quả của truy vấn $i$, với $r_i=\infty$ nếu vắng mặt. Khi mỗi truy vấn có một tham chiếu, hai chỉ số được tính bằng
+\begin{align*}
+ \mathrm{Recall@}K&=\frac{1}{N}\sum_i\mathbf 1[r_i\le K],\\
+ \mathrm{MRR@10}&=\frac{1}{N}\sum_i\frac{\mathbf 1[r_i\le10]}{r_i}.
+\end{align*}
+Một đoạn đúng ở hạng 1 và một đoạn đúng ở hạng 10 đóng góp như nhau cho Recall@10, nhưng lần lượt đóng góp 1 và 0,1 cho tổng điểm nghịch đảo. Danh sách rỗng nhận 0 và vẫn nằm trong mẫu số.
+
+Nhóm tính chênh lệch theo từng truy vấn, ghép các lượt có cùng giá trị khởi tạo khi có thể và lấy trung bình trước khi lấy mẫu lại. Với D2 và Q3, phép so sánh dùng D2 và trung bình ba lượt Q3. Phép bootstrap với 10.000 lần lấy mẫu lại trên 829 nhóm cho khoảng tin cậy (KTC) 95\%. KTC này phản ánh biến thiên giữa nhóm truy vấn. Độ lệch chuẩn giữa các lần huấn luyện đo một nguồn biến thiên khác.
+
+\section{Kết quả tìm ảnh và tìm đoạn}
+\subsection{Giới hạn của màu sắc}
+\begin{figure}[!t]
+\centering
+\begin{tabular}{@{}ccc@{}}
+\includegraphics[width=.30\linewidth]{figures/196.jpeg}&
+\includegraphics[width=.30\linewidth]{figures/93.jpeg}&
+\includegraphics[width=.30\linewidth]{figures/195.jpeg}\\
+\small Truy vấn & \small Hạng 1 & \small Hạng 2\\
+\small Tuồng & \small Hát Xoan & \small Tuồng
+\end{tabular}
+\caption{Tìm ảnh theo phân bố màu. Hai ảnh đầu chia sẻ nhiều sắc đỏ. Ảnh thứ ba cùng loại hình với ảnh truy vấn dù khác ánh sáng và trang phục.}
+\label{fig:tuong}
+\end{figure}
+
+
+Hai khoảng cách được xét là $d_E(x,y)=\|x-y\|_2$ và $d_C(x,y)=1-x^\top y/(\|x\|_2\|y\|_2)$ với $x,y$ là hai histogram. Cả hai độ đo ưu tiên khoảng cách nhỏ. Nếu các vector đều có chuẩn L2 bằng 1 thì $d_E^2=2d_C$ và hai thứ hạng trùng nhau. Ở đây chuẩn hóa L1 cho phép chuẩn L2 thay đổi theo mức tập trung của màu.
+
+Với truy vấn Tuồng 000031 trong Hình~\ref{fig:tuong}, ba ô 30, 31 và 29 chiếm lần lượt khoảng 7,7\%, 6,3\% và 5,3\% số điểm ảnh. Cả ba có cùng khoảng sắc màu và độ bão hòa, khác khoảng sáng. Bảng~\ref{tab:color} cho thấy ảnh Hát Xoan đứng trước ảnh Tuồng 000003 ở cả hai độ đo. Ánh sáng ấm và mảng trang phục đỏ là những dấu hiệu chung dễ nhận thấy. Để xác định phần đóng góp riêng của hậu cảnh, cần đo lại sau khi tách người biểu diễn khỏi nền.
+
+\begin{table}[!t]
+\centering
+\caption{Khoảng cách đến ảnh Tuồng 000031.}
+\label{tab:color}
+\begin{tabular}{lrr}
+\toprule
+Ứng viên & Euclid & $1-\mathrm{cosine}$\\
+\midrule
+Hát Xoan & 0,1483 & 0,4151\\
+Tuồng 000003 & 0,1956 & 0,8143\\
+\bottomrule
+\end{tabular}
+\end{table}
+Đổi độ đo vẫn giữ hai hạng đầu nhưng làm thay đổi vị trí thứ ba. Euclid chọn ảnh xe với khoảng cách 0,2116, còn cosine chọn ảnh kiến trúc với khoảng cách 0,8777. Hai giá trị thuộc hai thang khác nhau. Đổi độ đo không sửa được lỗi xếp ảnh Hát Xoan lên đầu. Bảy ảnh chọn có chủ đích chưa đại diện cho kho ảnh văn hóa.
+
+\subsection{Đối chứng trên Vi-WIT}
+\begin{table}[!t]
+\centering\small
+\caption{Truy xuất đoạn văn. Ba cột Recall theo phần trăm, MRR theo thang 0 đến 1.}
+\label{tab:vit}
+\begin{tabular}{lrrrr}
+\toprule
+Bộ truy xuất & R@1 & R@5 & R@10 & MRR@10\\
+\midrule
+Jina-CLIP v2 & 6,50 & 15,80 & 20,80 & 0,10440\\
+Vi-QM Q1 & 3,27 & 8,43 & 11,57 & 0,05594\\
+Vi-QM Q2 & 3,37 & 8,23 & 11,63 & 0,05593\\
+Vi-QM Q3 & 3,33 & 8,47 & 11,70 & 0,05559\\
+Vintern Q4 & 1,47 & 4,90 & 7,53 & 0,02947\\
+BGE-VL & 0,60 & 2,90 & 4,90 & 0,01659\\
+BM25 & 0,30 & 0,40 & 0,40 & 0,00320\\
+Vintern-Emb L1 & 0,00 & 0,10 & 0,10 & 0,00033\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:vit} tổng hợp 16 lượt kiểm thử của tám hệ thống. Trong 1.000 truy vấn, Jina-CLIP v2 tìm đúng đoạn ở hạng đầu 65 lần, trong năm vị trí đầu 158 lần và trong mười vị trí đầu 208 lần. Như vậy mở rộng từ một lên năm vị trí thu thêm 93 đoạn đúng, còn năm vị trí tiếp theo thu thêm 50. Có 792 truy vấn vẫn thiếu đoạn tham chiếu trong mười vị trí đầu. Một giao diện chỉ hiển thị kết quả đầu tiên vì thế bỏ qua phần lớn các lần tìm đúng trong nhóm mười kết quả.
+
+So với Q3, D2 cao hơn 9,10 điểm phần trăm Recall@10 và 0,04882 MRR@10. KTC 95\% của chênh lệch MRR@10 là $[0{,}03171;0{,}06595]$. Q3 cũng cao hơn Q4 khoảng 4,17 điểm phần trăm Recall@10. Các mô hình khác nhau cả về dữ liệu tiền huấn luyện, cách ghép ảnh với câu hỏi và số chiều đầu ra. Thí nghiệm so sánh các cấu hình hoàn chỉnh, chưa xác định phần đóng góp của riêng từng yếu tố.
+
+Một trường hợp cần phân biệt là Vintern-Emb (L1) và Vintern LoRA (Q4). L1 trả về danh sách rỗng ở 946 trong 1.000 truy vấn, trong khi cả ba lượt Q4 đều có kết quả cho mọi truy vấn. Vì vậy mức 0,10\% của L1 phản ánh cả khả năng trả ứng viên và chất lượng xếp hạng. Dữ liệu tổng hợp chưa xác định được nguyên nhân danh sách rỗng.
+
+\subsection{Bộ chuyển đổi và nhánh PhoBERT}
+\begin{table}[!t]
+\centering\small
+\caption{Chênh lệch Recall@10 ghép cặp trên Vi-WIT, đơn vị điểm phần trăm.}
+\label{tab:delta}
+\begin{tabular}{lrrr}
+\toprule
+So sánh & Chênh lệch & Cận dưới 95\% & Cận trên 95\%\\
+\midrule
+D2 trừ Q3 & $+9{,}10$ & $+6{,}25$ & $+11{,}89$\\
+Q2 trừ Q1 & $+0{,}07$ & $-0{,}44$ & $+0{,}56$\\
+Q3 trừ Q2 & $+0{,}07$ & $-0{,}73$ & $+0{,}84$\\
+Q4 trừ Q3 & $-4{,}17$ & $-6{,}22$ & $-2{,}18$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Q1, Q2 và Q3 lần lượt đạt 11,57\%, 11,63\% và 11,70\% Recall@10. Bảng~\ref{tab:delta} dùng hiệu trước khi làm tròn từng trung bình. Khoảng tin cậy của cả hai bước bổ sung đều chứa 0. Với MRR@10, Q3 thấp hơn Q2 khoảng 0,00034, KTC 95\% $[-0{,}00338;0{,}00273]$. Nhóm chưa có đủ bằng chứng để kết luận thêm PhoBERT làm tăng độ phủ hay đẩy đoạn đúng lên hạng cao hơn.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+\foreach \y/\t in {0/10,1/11,2/12,3/13,4/14}{
+\draw[gray!28] (0,\y*.67)--(6.65,\y*.67);
+\node[left] at (0,\y*.67) {\t};}
+\foreach \x/\t in {0.55/17,3.30/42,6.05/73}{
+\node[below] at (\x,-.06) {\t};}
+\draw[csink,thick] (.55,1.072)--(3.30,1.273)--(6.05,.804);
+\draw[csrust,thick,dashed] (.55,1.206)--(3.30,1.407)--(6.05,.670);
+\draw[teal!75!black,very thick] (.55,.469)--(3.30,2.479)--(6.05,.469);
+\foreach \x/\y in {.55/1.072,3.30/1.273,6.05/.804}{\fill[csink] (\x,\y) circle (2pt);}
+\foreach \x/\y in {.55/1.206,3.30/1.407,6.05/.670}{\fill[csrust] (\x-.064,\y-.064) rectangle (\x+.064,\y+.064);}
+\foreach \x/\y in {.55/.469,3.30/2.479,6.05/.469}{\draw[teal!75!black,thick,fill=white] (\x,\y) circle (2.6pt);}
+\node[anchor=west] at (0,3.12) {Recall@10 (\%)};
+\node[csink] at (3.55,3.12) {$\bullet$ Q1};
+\node[csrust] at (4.85,3.12) {$\blacksquare$ Q2};
+\node[teal!75!black] at (6.10,3.12) {$\circ$ Q3};
+\end{tikzpicture}
+\caption{Ba lượt huấn luyện Vi-QM. Trục ngang ghi hạt giống ngẫu nhiên. Đường nối giúp theo dõi cùng cấu hình giữa các lượt độc lập.}
+\label{fig:seeds}
+\end{figure}
+
+Hình~\ref{fig:seeds} cho thấy Q3 đạt 10,7\%, 13,7\% và 10,7\%. Q3 vượt Q2 ở một trong ba lượt. Độ lệch chuẩn mẫu của Recall@10 tăng từ 0,35 điểm phần trăm ở Q1 lên 0,57 ở Q2 và 1,73 ở Q3. Nếu chỉ nhìn lượt có hạt giống 42, chênh lệch Q3 so với Q2 là 1,6 điểm phần trăm, lớn hơn nhiều so với hiệu trung bình. Ba lượt đủ để thấy sự phụ thuộc này nhưng còn ít để mô tả chính xác phân bố qua các lần huấn luyện.
+
+\subsection{Độ trễ và bộ nhớ}
+\begin{table}[!t]
+\centering\small
+\caption{Thời gian truy vấn và bộ nhớ GPU trên Vi-WIT. Hai cột thời gian tính theo mili giây.}
+\label{tab:latency}
+\begin{tabular}{lrrr}
+\toprule
+Cấu hình & Trung vị & Phân vị 95 & Đỉnh (GiB)\\
+\midrule
+Jina-CLIP v2 & 211,30 & 339,24 & 5,80\\
+Vi-QM Q1 & 135,72 & 438,33 & 6,19\\
+Vi-QM Q2 & 142,12 & 439,24 & 6,22\\
+Vi-QM Q3 & 159,95 & 455,30 & 6,53\\
+Vintern LoRA & 97,07 & 105,34 & 7,22\\
+\bottomrule
+\end{tabular}
+\end{table}
+Mỗi lượt đo độ trễ gồm 30 truy vấn trên GPU A100 40 GB. Với các cấu hình có ba lượt, Bảng~\ref{tab:latency} lấy trung bình các phân vị tính riêng từng lượt và lấy mức bộ nhớ cao nhất. Phân vị 95 ước lượng từ 30 truy vấn nhạy với một vài trường hợp chậm. Các số liệu này chưa bao gồm một phép đo toàn bộ ứng dụng trên thiết bị của người dùng.
+
+Q3 nhanh hơn Jina 51,35 ms ở trung vị nhưng chậm hơn 116,06 ms ở phân vị 95. Q4 có trung vị thấp nhất trong năm cấu hình nhưng dùng nhiều bộ nhớ GPU nhất. Do đó, nếu ưu tiên tìm đúng đoạn, nhóm chọn D2 làm mốc. Khi cần phản hồi nhanh, Q4 là ứng viên để đo lại trên phần cứng đích, với mức giảm 13,27 điểm phần trăm Recall@10 so với D2.

@@ -1,0 +1,28 @@
+\section{Dữ liệu và chuẩn hóa}
+\subsection{Nguồn ảnh và đơn vị đếm}
+VietCultureVQA có 28.505 tệp ảnh \cite{vqa,nguyen2025vietmeagent}. Các câu hỏi và đáp án gắn với ảnh nêu những khía cạnh văn hóa cụ thể. Một đáp án đúng cho một ảnh chưa xác định tập hợp những ảnh khác phù hợp với cùng truy vấn. Vì vậy nhóm tách nhãn hỏi đáp khỏi nhãn liên quan dùng để tính Recall@K.
+
+Wiki40 gồm 40 bài tư liệu, 496 lượt xuất hiện và 475 ảnh riêng biệt. Một ảnh có thể xuất hiện trong nhiều đoạn. Lưu một bản đặc trưng cho mỗi mã ảnh giúp tránh lặp kết quả, còn bảng liên kết lần xuất hiện bảo toàn nguồn.
+
+\subsection{Giải mã và nhận diện bản sao}
+Hệ thống tính SHA-256 trên byte gốc trước khi giải mã. Với tệp nhiều khung MPO, bộ đọc chọn khung đầu. Tiếp đó hệ thống áp dụng hướng EXIF, chuyển ảnh về RGB rồi mới đổi sang HSV. Thao tác trên khung đã giải mã giữ được liên kết với tệp gốc. Trong lần kiểm tra Wiki40, nhóm ghi nhận 7 ảnh MPO, 6 trường hợp chỉnh hướng EXIF và 8 ảnh RGB dẫn xuất. Các nhóm xử lý có thể giao nhau.
+
+Một phép quay 90 độ bảo toàn số điểm ảnh ở từng ô màu nếu không nội suy. Kiểm tra hướng ảnh vẫn cần thiết cho người xem và cho mọi bộ mã hóa dùng bố cục. Hai tệp có nội dung gần giống nhưng mức nén khác nhau có thể có mã băm khác nhau. Đánh giá trên kho lớn cần gom thêm các bản cắt, thu nhỏ hoặc nén lại trước khi chia tập.
+
+\subsection{Mẫu phân tích thứ hạng}
+Phép phân tích thứ hạng dùng bảy ảnh minh họa do nhóm lựa chọn. Mẫu gồm hai ảnh Tuồng, một ảnh Hát Xoan, một ảnh xe và ba ảnh kiến trúc. Khi chọn một ảnh làm truy vấn, kho còn lại sáu ứng viên. Đặc trưng được tính từ các ảnh nhúng trong cùng một bản PDF. Độ phân giải và mức nén của bản nhúng có thể khác ảnh gốc, nên kết quả chỉ mô tả thứ hạng trên các ảnh đã trích.
+
+\subsection{Tạo truy vấn và chia tập Vi-WIT}
+Vi-WIT-M2KR\footnote{\href{https://github.com/JH111334/CS406/tree/main/results}{Cấu hình, bảng xếp hạng và kết quả theo từng lượt chạy.}} được xây dựng từ phần tiếng Việt của Vi-VLM/Vista \cite{vista}. Mỗi truy vấn gồm ảnh và câu hỏi. Đoạn nguồn gắn với bản ghi tạo thành một tham chiếu dương. Bộ tạo dữ liệu lọc câu quá ngắn, câu làm lộ tiêu đề theo quy tắc của nhóm và cặp ảnh--câu hỏi trùng. Các truy vấn liên kết qua bài viết hoặc mã băm ảnh được gom nhóm trước khi chia tập.
+
+Tập huấn luyện, kiểm định và kiểm thử lần lượt có 10.000, 1.000 và 1.000 truy vấn. Tập kiểm thử có 829 nhóm. Kho 50.000 đoạn văn chứa cả các đoạn tham chiếu cần cho đánh giá. Việc chia tách áp dụng cho nhóm truy vấn, còn kho ứng viên dùng chung. Hệ thống có thể tìm một đoạn khác cũng đúng về nội dung nhưng không được tính điểm nếu đoạn đó thiếu trong tập tham chiếu.
+
+\subsection{Đầu vào theo từng bộ mã hóa}
+Nhánh HSV đếm màu trên ảnh đã chỉnh hướng. Vi-QM sử dụng bộ tiền xử lý ảnh đi kèm BLIP-2 và giữ đặc trưng thị giác để tái sử dụng khi bộ mã hóa ảnh đóng băng. Jina sử dụng giao diện mã hóa ảnh của mô hình. Việc dùng đúng tiền xử lý của từng bộ mã hóa giúp giữ thang đầu vào đã học trong tiền huấn luyện.
+
+Với Vintern, nhóm nội suy song khối về $448\times448$ rồi đưa giá trị ba kênh RGB về $[0,1]$. Mỗi kênh được chuẩn hóa theo $x'_c=(x_c-\mu_c)/\sigma_c$, với
+\[
+ \mu=(0{,}485,0{,}456,0{,}406),\quad
+ \sigma=(0{,}229,0{,}224,0{,}225).
+\]
+Đưa ảnh chữ nhật về hình vuông có thể làm thay đổi tỷ lệ hình học của mặt nạ hoặc đạo cụ. So sánh với phương án giữ tỷ lệ và thêm đệm là một phép kiểm phù hợp cho các vật thể dài, hẹp.

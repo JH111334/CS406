@@ -2,7 +2,7 @@
 
 **Xử lý ảnh và ứng dụng** · Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh
 
-[Chạy nhanh](#quick-start) · [Notebook](#notebooks) · [Ví dụ đối chiếu](notebooks/README.md) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [Mã nguồn](SourceCode/gallery.py)
+[Chạy nhanh](#quick-start) · [Notebook](#notebooks) · [Ví dụ đối chiếu](notebooks/README.md) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [LaTeX](results/latex/main.tex) · [Cấu hình](results/config/README.md) · [Mã nguồn](SourceCode/README.md)
 
 <a id="topic"></a>
 
@@ -89,6 +89,8 @@ Jina cao hơn Q3 [9,10 điểm phần trăm Recall@10](results/retrieval/cross_p
 
 [Đường loss huấn luyện](results/training/loss.svg) · [Cấu hình bộ sinh](results/config/generation.json) · [Từng bước giải mã](results/config/full_test.json)
 
+Trong 208 lần tìm đúng đoạn, chỉ 65 lần đoạn đó đứng đầu. Nếu bộ sinh chỉ đọc năm đoạn đầu, 50 truy vấn mất đoạn tham chiếu. [Phân bố thứ hạng](results/vision/rank_depth.csv) cho thấy phần đánh đổi khi rút ngắn ngữ cảnh.
+
 ## Hạn chế và đánh đổi
 
 Độ trễ lấy từ 30 truy vấn mỗi lượt trên A100 40 GB. Q4 có p95 thấp nhất trong ba hàng trên, đổi lại Recall@10 thấp hơn Jina 13,27 điểm. Vi-WIT chỉ gán một đoạn tham chiếu cho mỗi truy vấn. [VietMEAgent](results/vqa/external.csv) dùng quy mô dữ liệu khác và chưa xác nhận cùng giao thức BLEU-4.
@@ -100,6 +102,8 @@ Jina cao hơn Q3 [9,10 điểm phần trăm Recall@10](results/retrieval/cross_p
 ## Tài liệu và mã nguồn
 
 [Pipeline](Documents/Pipelines/CS406-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Thiết kế thực nghiệm](Documents/EXPERIMENTS.md) · [Quyết định](Documents/DECISIONS.md) · [Tiến độ](Documents/PROGRESS.md) · [Cộng tác](Documents/COLLABORATION.md) · [Nguồn và giấy phép](Documents/THIRD_PARTY_NOTICES.md)
+
+[Tài liệu tham khảo](Reference/README.md) · [Hồ sơ kiểm tra](Receipts/README.md) · [Hướng dẫn đóng góp](.github/CONTRIBUTING.md)
 
 <a id="team"></a>
 

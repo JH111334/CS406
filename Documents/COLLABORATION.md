@@ -1,19 +1,19 @@
-# Làm việc chung — CS406
+# Làm việc chung trong CS406
 
-Hướng dẫn project chuẩn; đọc [đề tài và hợp đồng](../README.md#topic), [quyết định](DECISIONS.md), [data card](../data/DATA-CARD.md) và [tiến độ](PROGRESS.md) trước thay đổi. [Thành viên](../README.md#team) có đúng ba người.
+[Thành viên và mục tiêu](../README.md) · [Quyết định](DECISIONS.md) · [Hồ sơ dữ liệu](../data/DATA-CARD.md) · [Tiến độ](PROGRESS.md)
 
-## Phạm vi hiện hành
+## Phạm vi bàn giao
 
-- CS406: truy xuất ảnh, không sinh answer/chấm VQA. Basic RAG baseline trước mKG-RAG; thiết kế chưa là implementation hoặc metric thực nghiệm.
-- README root gộp giới thiệu, đề tài, mục lục và thành viên. PDF CS406 đặt trong Documents/Pipelines. `Documents` chứa kỹ thuật, định hướng, decisions/states và notices; `Reference` chứa nguồn tham khảo bên ngoài.
-- Nhánh `Khang` chứa [phần nền tảng đã bàn giao](Foundation/README.md) và kiểm thử offline. Giữ vault, lịch sử, thông tin xác thực và cấu hình máy trong workspace cá nhân. Dữ liệu, model và compute theo gate hiện hành.
-- Metadata/dữ liệu cần quyền, revision/checksum và Git LFS. Giữ nguyên license, attribution, mirror receipts và trạng thái HOLD/UNKNOWN; không sửa dữ liệu để làm đẹp cấu trúc.
-- Root không chứa AGENTS; dùng global host pointer đến file này và README. Quy tắc bỏ AGENTS chỉ áp dụng repo chung, không workspace cá nhân.
+Đầu ra trực tiếp của ứng dụng là ảnh xếp hạng kèm nguồn. Các thí nghiệm tìm đoạn và hỏi đáp kiểm tra khả năng dùng thông tin ảnh trong ứng dụng. [Kiến trúc](ARCHITECTURE.md) phân biệt mã chạy tại máy, ví dụ đóng gói và dữ liệu từ các lượt chạy đã lưu.
 
-## Cộng tác và xuất bản
+| Khi thay đổi | Nội dung cần đối chiếu |
+|---|---|
+| Tiền xử lý và định danh | [Nguồn ảnh, mã băm và vị trí trong bài](Foundation/README.md). Kiểm tra ảnh trùng, ảnh hỏng và thứ tự giữa mã ảnh với hàng đặc trưng. |
+| Mô hình và đánh giá | [Đơn vị đánh giá](EXPERIMENTS.md), phiên bản dữ liệu, tham số, mốc so sánh, phép chấm và mức bất định. Giữ biên nhận cũ khi có lượt mới. |
+| Notebook và báo cáo | [Kết quả lưu trong kho](../results/README.md), liên kết tương đối, mã cấu hình, mẫu số và đơn vị. Giải thích sai khác giữa các mốc trong [tiến độ](PROGRESS.md). |
 
-Mỗi issue có người phụ trách, đầu ra và người review; không tự gán nhiệm vụ. Dùng branch/PR cho thay đổi chung. Đồng bộ quyết định dữ liệu/protocol khi phù hợp. Đọc [cách đóng góp](../.github/CONTRIBUTING.md).
+## Quy trình cộng tác
 
-Viết tiếng Việt có dấu, gọn, có nguồn; không nâng evidence class từ scaffold. Writing style không hạn chế format, màu, font, layout hoặc graphics. PDF gốc được bảo toàn, không render lại trong đợt sắp xếp này.
+Theo [hướng dẫn đóng góp](../.github/CONTRIBUTING.md), xác định người phụ trách và đầu ra trên issue. Nhánh `Khang` dùng để bàn giao thay đổi qua pull request trước khi nhập vào `main`. Đối chiếu phần sửa với kết quả kiểm thử, ghi rõ giới hạn của lần chạy và yêu cầu thành viên khác rà soát.
 
-Bàn giao module và tài liệu qua nhánh `Khang`. Review thay đổi trước khi nhập vào `main`. Kiểm liên kết, license và LFS theo phạm vi thay đổi.
+Kho mã chỉ lưu tài liệu và dữ liệu đã được phép chia sẻ. Các gói dữ liệu được quản lý bằng Git LFS. Giữ nguyên [thông tin nguồn và giấy phép](THIRD_PARTY_NOTICES.md), phiên bản, mã băm và biên nhận. Đường dẫn cá nhân, thông tin xác thực, trọng số và bộ nhớ đệm nằm ngoài kho.

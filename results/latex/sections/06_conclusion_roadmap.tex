@@ -1,0 +1,207 @@
+\section{Từ vùng ảnh đến bằng chứng}
+\subsection{Vai trò của ảnh trong truy xuất và sinh đáp án}
+Ảnh tham gia vào hai quyết định trong hệ thống hỏi đáp. Bộ truy xuất dùng đặc trưng thị giác để xếp hạng các đoạn văn. Bộ sinh tiếp tục đọc ảnh cùng những đoạn được chọn. Khi văn bản và ảnh gợi ra hai tên gọi khác nhau, việc đối chiếu đáp án trước và sau khi thêm tư liệu cho biết dự đoán đã thay đổi theo hướng nào.
+
+Phép thử dùng VietCultureVQA, gồm 94.884 câu huấn luyện, 20.343 câu kiểm định và 20.418 câu kiểm thử thuộc 12 chủ đề. Tập kiểm thử gồm 4.284 tệp ảnh thuộc 4.263 nhóm theo mã băm. Ở bước hỏi đáp, hệ thống tìm trong 34.977 đơn vị truy xuất của Wiki1421. Đích đánh giá chuyển từ hạng của một đoạn sang mức khớp với đáp án tiếng Việt. Bản thân đáp án chưa cho biết đoạn nào đã giúp tạo ra nó.
+
+\subsection{Giữ đúng người và đúng trang phục}
+Trong 1.421 bài, hệ thống giữ ranh giới 13.728 mục. Sau khi lọc phần điều hướng, bộ tách tạo 15.006 đoạn cho việc trích thực thể và quan hệ. Đây là số đoạn dùng xây đồ thị chữ, khác với số đơn vị trong chỉ mục tìm kiếm. Trong 36.425 quan hệ văn bản, 32.104 có đoạn nguồn hỗ trợ. Phần còn lại chỉ gợi ý hướng tìm tiếp.
+
+Ở nhánh ảnh, GroundingDINO \cite{dino} phát hiện 12.357 vùng trong kho 4.369 ảnh, với ngưỡng điểm hộp 0,26 và ngưỡng văn bản 0,24. Khi hai hộp biểu diễn người và áo, sự lồng nhau lại là lý do để giữ cả hai. Qwen2.5-VL \cite{bai2025qwen25vl} đề xuất quan hệ trên những ảnh có ít nhất hai vùng. SigLIP \cite{siglip} mã hóa từng vùng và vùng hợp của hai hộp thành vector 768 chiều. Sau khi kiểm tra tiếp xúc, chuẩn hóa động từ và giải quyết trường hợp nhiều người cùng được gắn với một vật, số quan hệ giảm từ 877 xuống 482. Muốn biết bộ lọc đã bỏ sót bao nhiêu quan hệ đúng, cần chấm cả những cạnh bị loại.
+
+\begin{table}[!t]
+\centering\small
+\caption{Độ giao trên hợp (IoU) giữa hộp người và hộp áo trong ảnh minh họa bài Quan họ.}
+\label{tab:quan}
+\begin{tabular}{lrr}
+\toprule
+Vùng người & Áo năm thân & Áo mớ ba\\
+\midrule
+Liền anh & \textbf{0,805} & 0,000\\
+Liền chị & 0,000 & \textbf{0,789}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ảnh trong mục Trang phục của bài Quan họ cho thấy giá trị của phép kiểm này. Chỉ xét động từ “mặc”, cả hai cặp ghép chéo đều có vẻ hợp lý. Tuy nhiên, hộp người và hộp áo của từng cặp ấy lại tách rời (Bảng~\ref{tab:quan}). Từ vùng áo của liền chị, liên kết đúng dẫn về đoạn 227 từ mô tả áo mớ ba mớ bảy. Đi thêm một cạnh, hệ thống tìm được đoạn 91 từ về khăn mỏ quạ và nón quai thao. Hai đoạn chiếm 318 trong 924 từ của mục gốc. Vị trí người mặc đã thu hẹp phạm vi đọc trước khi bộ sinh nhận tư liệu.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,x=1cm,y=1cm]
+\node[anchor=east] (a) at (2,1.75) {Liền anh};
+\node[anchor=east] (b) at (2,.25) {Liền chị};
+\node[anchor=west] (c) at (5.3,1.75) {Áo năm thân};
+\node[anchor=west] (d) at (5.3,.25) {Áo mớ ba};
+\draw[thick,csink] (a.east)--node[above]{mặc} (c.west);
+\draw[thick,csink] (b.east)--node[below]{mặc} (d.west);
+\draw[csrust,dashed] (a.east)--(d.west);
+\draw[csrust,dashed] (b.east)--(c.west);
+\node[fill=white,text=csrust] at (3.65,1) {loại};
+\end{tikzpicture}
+\caption{Ghép người với trang phục trong mục Quan họ. Nét đứt chỉ hai quan hệ bị loại dựa trên vị trí. Các nút giữ liên kết đến lần xuất hiện ảnh trong bài.}
+\label{fig:quan}
+\end{figure}
+Phép ghép ở Hình~\ref{fig:quan} còn có một giới hạn. Một vùng nằm trong hộp người có thể là áo, nhưng cũng có thể là đạo cụ do người đó cầm. Kiểm tra vị trí loại được một số liên kết vô lý, còn việc phân biệt “cầm”, “mặc” và “đội” cần thêm thông tin về loại vật và bộ phận cơ thể. Trong 94 liên kết quan hệ giữa ảnh và chữ, 7 liên kết đủ điều kiện làm căn cứ khẳng định. 87 liên kết còn lại phục vụ điều hướng.
+
+\subsection{Từ một vùng ảnh đến một quan hệ có căn cứ}
+\label{sec:bridge}
+Ở cấp ảnh, mỗi vùng chỉ cần được mã hóa một lần. Khi ảnh xuất hiện ở nhiều mục, cùng một vùng lại có thể mang những ý nghĩa khác nhau theo lời chú thích. Vì thế, bước ghép nối xét từng lần xuất hiện của ảnh trong bài. Kho có 4.369 ảnh riêng biệt, trong đó 4.367 ảnh dùng được. Có 115 ảnh không được tham chiếu trong phần bài đã ghép, chứa 25 quan hệ. Sau khi gắn các ảnh có tham chiếu vào 5.049 vị trí, 482 quan hệ ở cấp ảnh tương ứng với 581 lượt quan hệ được xét theo ngữ cảnh. Các lượt này nằm ở 326 vị trí ảnh thuộc 184 bài.
+
+Mỗi vùng ứng viên được đối chiếu với thực thể trong ngữ cảnh tương ứng. Trong 14.428 lượt xét vùng, 7.616 lượt có thể xác nhận trực tiếp từ điểm ảnh. Thêm 15 lượt cần một chú thích duy nhất để xác định đối tượng. Hai nhóm này tạo thành 7.631 liên kết đã xác minh. Có 3.809 liên kết chỉ đủ để đề xuất ứng viên, còn 2.988 lượt không được ghép. Nếu lấy số liên kết đã phát ra làm mẫu số, tỷ lệ xác minh là $7.631/11.440$ hay 66,7\%. Trên toàn bộ lượt xét vùng, tỷ lệ chỉ còn 52,9\%. Tỷ lệ thứ hai tính cả những vùng mà hệ thống không tìm được đối tượng thích hợp.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Điều kiện ghép quan hệ ở 581 lượt xuất hiện. Cột cuối tính số lượt bị loại tại riêng bước tương ứng.}
+\label{tab:bridge}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Điều kiện tích lũy & Còn lại & Bị loại\\
+\midrule
+Quan hệ ảnh ban đầu & 581 & ---\\
+Có quan hệ chữ cùng mục & 397 & 184\\
+Vị từ phù hợp & 46 & 351\\
+Xác minh vùng ở cả hai đầu & 14 & 32\\
+Có liên kết được xác nhận & 6 & 8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ở Bảng~\ref{tab:bridge}, bước làm mất nhiều ứng viên nhất là đối chiếu vị từ. Trong 397 lượt đã tìm được quan hệ văn bản có căn cứ ở cùng mục, chỉ 46 lượt còn một cách ghép phù hợp với hành động quan sát được. Một người có thể vừa cầm nón vừa mặc áo. Việc xác định đúng người và vật chưa đủ để phân biệt hai quan hệ. Chỉ riêng điều kiện về vị từ đã loại 351 lượt, trước khi kiểm tra vùng ở cả hai đầu.
+
+Sau các điều kiện lọc trên CPU, 8 trong 581 lượt được chuyển cho Qwen3-VL-8B-Instruct \cite{qwen3vl} để phân xử. Mô hình xác nhận 6 lượt, còn 2 lượt bị bác hoặc chưa rõ. Sáu lượt này tạo ra 7 liên kết vì một quan hệ ảnh có thể ghép với nhiều quan hệ văn bản. Tỷ lệ $6/8$ chỉ mô tả tập đã qua chọn lọc. Để ước lượng độ chính xác và độ bao phủ, cần có nhãn độc lập cả cho những lượt không được chuyển tới mô hình.
+
+Kết quả gợi ý một phép kiểm tra cụ thể trước khi tăng chi phí suy luận. Có thể lấy mẫu phân tầng trong 351 lượt bị loại theo vị từ, tách trường hợp văn bản không hề mô tả hành động khỏi trường hợp hai cách diễn đạt tương đương bị tách thành hai nhãn. Chỉ nhóm sau mới có thể được khôi phục bằng cách chuẩn hóa vị từ. Việc gộp nhãn quá rộng còn có thể đưa trở lại những cặp sai như “cầm” và “mặc” cùng một vật.
+
+\subsection{Khi ảnh và câu hỏi gợi hai hướng tìm kiếm}
+\label{sec:dual}
+Một ảnh cổng thành có thể đủ để nhận diện công trình, nhưng câu hỏi về triều đại lại cần một quan hệ lịch sử. Hai nhiệm vụ dùng chung đặc trưng đầu vào và cần hai cách ưu tiên khác nhau. Trong chỉ mục Wiki1421, Jina-CLIP v2 mã hóa 87.247 thực thể và 36.425 quan hệ thành các vector 1.024 chiều có chuẩn bằng một. Các vector này phục vụ truy vấn đồ thị. Đặc trưng SigLIP 768 chiều của từng vùng được xử lý riêng ở bước liên kết ảnh với văn bản.
+
+Gọi $i,t$ lần lượt là vector ảnh và câu hỏi đã chuẩn hóa, $\mathcal N(x)=x/\|x\|_2$. Truy vấn thực thể $q_e$ dành trọng số lớn hơn cho ảnh. Truy vấn quan hệ $q_r$ đảo hai trọng số:
+\begin{align*}
+ q_e&=\mathcal N(0{,}7i+0{,}3t),\\
+ q_r&=\mathcal N(0{,}3i+0{,}7t).
+\end{align*}
+Hệ quả của lựa chọn này phụ thuộc trực tiếp vào mức đồng thuận ban đầu $\rho=i^\top t$. Khai triển tích vô hướng và dùng $\|i\|_2=\|t\|_2=1$ cho
+\[
+ q_e^\top q_r=\frac{0{,}42+0{,}58\rho}{0{,}58+0{,}42\rho}.
+\]
+Khi ảnh và câu hỏi cùng hướng, hai truy vấn trùng nhau dù trọng số khác nhau. Khi hai đầu vào trực giao, cosine giữa các truy vấn vẫn đạt khoảng 0,724. Phải đến khi $\rho$ thấp hơn $-0{,}724$ thì hai truy vấn mới tạo thành góc tù. Do đó, đảo trọng số không mặc nhiên tạo ra hai hướng tìm kiếm độc lập.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=3.25cm,y=1.9cm,font=\footnotesize]
+\foreach \x in {-1,0,1}{
+ \draw[black!15] (\x,-1)--(\x,1);
+ \node[below] at (\x,-1.04) {$\x$};
+ \draw[black!15] (-1,\x)--(1,\x);
+ \node[left] at (-1,\x) {$\x$};}
+\draw[black!55,->] (-1,0)--(1.07,0) node[right] {$\rho$};
+\draw[black!55,->] (0,-1)--(0,1.15) node[above] {$q_e^\top q_r$};
+\draw[black!45,dashed] (-1,-1)--(1,1);
+\draw[teal!75!black,very thick,domain=-1:1,samples=101] plot (\x,{(.42+.58*\x)/(.58+.42*\x)});
+\fill[csrust] (0,.72414) circle (2pt);
+\node[anchor=west,text=csrust] at (.03,.54) {$0{,}724$};
+\fill[csrust] (-.72414,0) circle (2pt);
+\node[below right,text=csrust] at (-.72414,0) {$-0{,}724$};
+\end{tikzpicture}
+\caption{Mức đồng thuận giữa hai truy vấn theo cosine ảnh và chữ. Nét liền biểu diễn hệ quả của hai trọng số đã chọn. Nét đứt là đường đồng nhất.}
+\label{fig:dual}
+\end{figure}
+
+Phép kiểm tra số học đối chiếu công thức với đầu ra hàm ghép trên 2.001 cặp vector tổng hợp trong không gian 1.024 chiều, với $\rho$ chạy từ $-1$ đến 1 theo bước 0,001. Sai lệch tuyệt đối lớn nhất dưới $2\times10^{-7}$ ở FP32. Hình~\ref{fig:dual} biểu diễn tính chất đại số của phép ghép. Muốn biết hai truy vấn có thật sự bổ sung cho nhau trên ảnh văn hóa, cần đo phân bố $\rho$ và độ thay đổi của danh sách ứng viên trên từng nhóm câu hỏi. Hai danh sách vẫn có thể khác nhau ngay khi $q_e=q_r$, vì một bên tìm thực thể còn bên kia tìm quan hệ.
+
+\subsection{Từ danh sách ứng viên đến đoạn nguồn}
+Các bộ mã hóa có thang điểm khác nhau. Với tập các danh sách chứa đoạn $d$ ký hiệu là $J_d$, hệ thống dùng hạng $r_j(d)$ trong mỗi danh sách để tính điểm hợp nhất
+\[
+ s(d)=\sum_{j\in J_d}\frac{w_j}{60+r_j(d)}.
+\]
+Ở giai đoạn đầu của B1--B3, Jina có trọng số 1. BM25 nhận trọng số 0,15 với câu hỏi chung và 0,85 với câu hỏi nêu thực thể. Trong câu “Đây là hình ảnh về hoạt động gì?”, không có tên riêng nào để tìm theo từ khóa. Với V6-RAFT, hai bộ truy xuất Q3 và Jina mỗi bên đề xuất 50 đoạn. Trọng số tương ứng khi hợp nhất hai danh sách là 0,55 và 0,45.
+
+Giai đoạn hai xét 20 đoạn ứng viên. Khi cần mở rộng đồ thị, đoạn đứng đầu của mỗi bài quyết định hạng của bài đó. Phạm vi tìm kiếm thu lại còn tối đa 10 bài. B1 giữ thứ hạng lai, B2 xếp lại theo thực thể, còn B3 mở rộng thêm một bước theo quan hệ. Cấu hình giới hạn 15 nút và 10 quan hệ. Mỗi liên kết giữ dấu vết của bài và lần xuất hiện ảnh. Sau khi truy về nguồn và loại đoạn trùng, bộ sinh nhận tối đa bốn đoạn trong 1.024 token.
+
+\section{Học cách sử dụng tư liệu}
+CulturalPangea-7B \cite{nyandwi2025cultural} dùng CLIP ViT-L/14 với các ô ảnh 336 pixel trong cơ chế AnyRes. Đặc trưng toàn cảnh giữ bố cục sân khấu, còn các ô ảnh biểu diễn chi tiết ở độ phân giải cao hơn. Bộ chiếu đưa những đặc trưng này vào không gian của bộ giải mã. Khi suy luận, mô hình chọn token có xác suất cao nhất ở mỗi bước, tối đa 128 token mới.
+
+Gọi $D$ là các đoạn tìm được và $y_t$ là token đáp án thứ $t$. Khi huấn luyện, chỉ $T$ vị trí mang nhãn đáp án tham gia tổng mất mát
+\[
+ {\cal L}_{\rm ans}=-\frac{1}{T}\sum_{t=1}^{T}
+ \log p_{\theta}(y_t\mid I,q,D,y_{<t}).
+\]
+Dù nhãn tại vị trí ảnh và câu hỏi đã bị che, các vector này vẫn điều kiện hóa xác suất của từng từ. Điểm khác biệt với học tương phản nằm ở mục tiêu học. Bộ truy xuất cần nâng hạng đoạn đúng, trong khi bộ sinh phải chọn từ đúng ngay cả khi đoạn được cấp gây nhiễu.
+
+\textit{Trả lời trực tiếp.} Với $D=\varnothing$, G1 học một lượt trên 94.884 mẫu, dùng BF16, tốc độ học $10^{-4}$ và 16 mẫu cho mỗi lần cập nhật đầy đủ. Lô cuối còn bốn mẫu. Tổng cộng có 5.931 lần cập nhật. LoRA tác động lên bốn phép chiếu chú ý với hạng 16, hệ số 32 và dropout 0,05. G1 + Flat giữ bộ trọng số này và đưa đoạn vào lúc suy luận.
+
+\textit{Học với tài liệu.} Để so sánh B1--B3, nhóm học tiếp từ G1 trên 2.017 mẫu thuộc 1.234 ảnh. Cả ba cấu hình dùng bộ trọng số ở bước 127, giải mã tham lam với FP16 và sinh tối đa 128 token. V6-RAFT vận dụng ý tưởng huấn luyện cùng tài liệu của RAFT \cite{raft} cho dữ liệu có ảnh và đáp án ngắn. Nhánh này xuất phát từ mô hình gốc và học 5.931 bước trên 94.884 mẫu. Trong đó 90\% mẫu được cấp tối đa bốn đoạn, 10\% được ẩn tài liệu. Nhánh này thay đổi đồng thời bộ truy xuất, điểm khởi đầu và lượng dữ liệu huấn luyện.
+
+\section{Khi tư liệu làm đổi câu trả lời}
+\subsection{Đo đúng tên và đo gần nghĩa}
+Với đáp án “Xe bò”, hai dự đoán “Xe kéo” và “Xe lam” cùng nhận Token F1 bằng 0,5 vì đều khớp từ “Xe”. Ở câu hỏi yêu cầu định danh, cả hai đều sai. Tỷ lệ khớp chính xác (EM) phân biệt các lỗi định danh này với đáp án đúng. Phép so khớp chuẩn hóa chữ hoa, dấu câu cuối và khoảng trắng, đồng thời giữ dấu tiếng Việt. BERTScore \cite{bert} dùng multilingual-e5-small \cite{e5} ở lớp 12, nhân 100, bổ sung góc nhìn ngữ nghĩa. Không chỉ số nào trong ba chỉ số này trực tiếp đo độ đúng của vùng ảnh được sử dụng.
+
+\begin{table}[!t]
+\centering\small
+\caption{Chín cấu hình trên 20.418 câu VietCultureVQA. E5 đã nhân 100. EM và Token F1 tính theo phần trăm.}
+\label{tab:vqa}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Bộ sinh và ngữ cảnh & E5 & EM & F1\\\midrule
+Qwen2.5-VL-3B & 78,23 & 0,41 & 11,07\\
+Qwen2.5-VL-3B, LoRA & 87,00 & 5,49 & 42,92\\
+CulturalPangea-7B & 79,44 & 0,00 & 13,44\\
+G1, chỉ ảnh và câu hỏi & 88,14 & 7,70 & \textbf{47,73}\\
+G1 + Flat & 86,47 & 4,26 & 41,45\\\midrule
+B1, truy xuất lai & 87,14 & 5,62 & 44,26\\
+B2, thêm thực thể & 87,16 & 5,68 & 44,29\\
+B3, thêm quan hệ & 87,07 & 5,55 & 43,99\\
+V6-RAFT & 88,14 & \textbf{7,77} & 47,72\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ở Bảng~\ref{tab:vqa}, thay đổi lớn nhất đến trước khi hệ thống đọc Wikipedia. Sau LoRA, Token F1 của CulturalPangea tăng 34,28 điểm phần trăm, còn độ dài trung vị giảm từ 100 xuống 11 từ. Đáp án gọn hơn làm giảm số từ thừa khi so với nhãn ngắn. Sẽ quá sớm nếu diễn giải toàn bộ mức tăng thành khả năng nhận diện tốt hơn.
+
+\subsection{Hai sân khấu, cùng một đáp án}
+\begin{figure}[!t]
+\centering
+\begin{tabular}{@{}cc@{}}
+\includegraphics[height=2.33cm]{figures/195.jpeg}&
+\includegraphics[height=2.33cm]{figures/196.jpeg}\\
+\small Tuồng 000003 &\small Tuồng 000031\\[2pt]
+\footnotesize Cải lương $\to$ \textbf{Tuồng} & \footnotesize \textbf{Tuồng} $\to$ Múa rối nước
+\end{tabular}
+\caption{Đáp án trước và sau khi thêm tư liệu vào G1. V6-RAFT trả lời “Tuồng” ở cả hai ảnh.}
+\label{fig:flip}
+\end{figure}
+
+Hai ảnh ở Hình~\ref{fig:flip} cùng có đáp án “Tuồng”. Ở ảnh bên trái, đoạn văn giúp sửa lỗi nhầm với Cải lương. Ở ảnh bên phải, mô hình đã gọi đúng tên trước khi đọc tư liệu. Cùng một yêu cầu định danh dẫn đến hai nhu cầu khác nhau về bằng chứng.
+
+Trên toàn tập, Flat sửa đúng 203 câu và làm mất 906 câu vốn khớp hoàn toàn. Chênh lệch ròng 703 câu khớp với mức giảm từ 1.572 xuống 869 đáp án đúng. Đổi sang V6-RAFT, 731 trong số 906 câu mất khớp được khôi phục, nhưng chỉ 52 trong 203 câu được Flat sửa vẫn đúng. Do đó, mức F1 gần bằng G1 che khuất hai hành vi rất khác nhau. \emph{Tránh để đoạn nhiễu lấn át ảnh và tận dụng một gợi ý đúng là hai năng lực cần đo riêng.}
+
+\subsection{Ảnh hưởng của quan hệ giữa các thực thể}
+Trong ba cấu hình dùng chung bộ trọng số bước 127, B2 cao hơn B1 khoảng 0,03 điểm phần trăm F1, với khoảng tin cậy 95\% $[-0{,}19;0{,}26]$. B3 thấp hơn B2 khoảng 0,30 điểm, khoảng tin cậy $[-0{,}57;-0{,}04]$. Các khoảng này dựa trên 10.000 lần lấy mẫu lại ghép cặp theo nhóm ảnh. Dù vậy, B2 giải mã từng câu, còn B3 theo lô 32 câu. Ngay ở 324 trường hợp có cùng văn bản bằng chứng, hai nhánh vẫn trả lời khác nhau hai lần. Phép so sánh chưa cô lập riêng tác động của cạnh đồ thị.
+
+Tách 1.026 câu có ảnh trùng byte với tập huấn luyện còn cho thấy sự đảo chiều. Trên lát cắt này, B3 đạt 45,90\% F1, cao hơn B2 ở 45,23\%. Với 19.392 câu còn lại, hai mức lần lượt là 43,89\% và 44,24\%. Khác mã băm chưa loại được bản cắt hay nén lại. Khác biệt về độ khó giữa hai nhóm cũng có thể góp phần vào sự đảo chiều.
+
+\subsection{Khác biệt giữa các chủ đề}
+\begin{table}[!t]
+\centering\small
+\caption{Token F1 (\%) ở bốn chủ đề có mức thay đổi khác nhau khi thêm tư liệu. Số câu là số truy vấn, mỗi ảnh có thể đi kèm nhiều câu hỏi.}
+\label{tab:topics}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Chủ đề & Số câu & G1 & Flat & V6-RAFT\\\midrule
+Thể thao truyền thống & 1\,724 & 50,60 & 42,78 & 50,78\\
+Trang phục & 1\,793 & 52,08 & 45,42 & 52,03\\
+Văn hóa dân gian & 1\,407 & 44,58 & 38,73 & 45,25\\
+Đời sống hằng ngày & 2\,108 & 49,58 & 45,10 & 49,30\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+G1 + Flat giảm F1 so với G1 ở cả 12 chủ đề. Bảng~\ref{tab:topics} đặt cạnh nhau hai đầu của khoảng giảm. Ở thể thao truyền thống, chênh lệch tính trước khi làm tròn là 7,82 điểm phần trăm. Ở đời sống hằng ngày, mức giảm là 4,47 điểm. Trong một ảnh thể thao, G1 nhận ra đẩy gậy còn Flat trả lời đá cầu. Cả hai tên đều phù hợp với chủ đề. Thứ phân biệt chúng lại là dụng cụ và tư thế, những chi tiết cần được kiểm tra trực tiếp trên ảnh.
+
+Để kiểm tra xem bộ sinh có dựa vào dụng cụ thể thao hay không, một thí nghiệm tiếp theo có thể che vùng dụng cụ rồi so sánh với việc che một vùng nền cùng diện tích, giữ nguyên câu hỏi và tư liệu. Hiệu giữa hai lần thay đổi xác suất của tên môn thể thao sẽ cho biết vùng nào đáng khảo sát tiếp. Việc che ảnh có thể tự tạo ra tín hiệu lạ, nên đối chứng vùng nền cũng cần giữ cùng hình dạng mặt nạ.
+
+\section{Kết luận}
+Trong tám cấu hình truy xuất trên Vi-WIT, Jina-CLIP v2 đạt Recall@10 cao nhất, 20,8\%. Trong 581 lượt quan hệ theo ngữ cảnh, 351 lượt bị loại ở bước đối chiếu vị từ. Phép phân tích vùng ảnh cho thấy một giới hạn của độ tương đồng toàn cục. Ngay cả khi nhận diện đúng các đối tượng riêng lẻ, hệ thống còn phải ghép đúng thuộc tính với chủ thể. Trên VietCultureVQA, V6-RAFT có nhiều hơn G1 14 câu khớp chính xác. Chênh lệch E5 của V6 so với G1 là $-0{,}009$, với khoảng tin cậy 95\% $[-0{,}057;0{,}041]$. Khoảng ước lượng bao gồm cả mức giảm lẫn mức tăng nhỏ so với G1.
+
+Phép kiểm tiếp theo nên giữ nguyên câu hỏi, bộ sinh và đoạn tư liệu, chỉ thay ảnh bằng một cảnh cùng chủ đề nhưng khác loại hình. Nếu đáp án vẫn bám vào tên trong văn bản, có thể xác định những câu cần kiểm tra lại sự tương ứng giữa vùng ảnh và nguồn. Riêng việc xếp hạng ảnh còn cần nhãn liên quan theo loại hình, hiện vật hoặc địa điểm trên cùng kho đã gom bản gần trùng. Khi đó mới có thể so sánh trực tiếp histogram toàn ảnh, histogram theo lưới và vector thị giác trên hai nhóm dễ nhầm về màu.

@@ -230,30 +230,81 @@ def token_f1(prediction: str, reference: str) -> float:
     return 2 * common / (len(pred) + len(gold))
 
 
+def verify_relations() -> list[int]:
+    """Tách số quan hệ theo ảnh, lượt xuất hiện và liên kết giữa hai phương thức."""
+    wiki = config("config/wiki.json")
+    audit = config("vision/relations.json")
+    stages = audit["funnel"]
+    counts = [stages[name] for name in ("evaluated", "same_section", "predicate", "both_regions", "confirmed")]
+    require(all(type(n) is int and n >= 0 for n in counts) and counts == sorted(counts, reverse=True),
+            "Số lượt quan hệ phải giảm hoặc giữ nguyên sau từng bước")
+    require(counts[0] == audit["prefiltered"] + audit["vlm_checked"]
+            and counts[-1] <= audit["vlm_checked"] <= counts[-2], "Sai mẫu số xác minh quan hệ")
+    require(wiki["relation_supported"] == audit["asserted_links"] >= counts[-1]
+            and audit["navigation_links"] + audit["asserted_links"] == wiki["relation_links"],
+            "Sai tổng số liên kết")
+    require(audit["by_asset"] == wiki["retained"] and counts[0] == audit["by_occurrence"],
+            "Nhầm quan hệ theo ảnh với lượt xuất hiện")
+    return counts
+
+
+def rank_breakdown(rows: list[Row]) -> list[Row]:
+    """Tách hạng khớp đầu tiên và tính tỷ lệ có điều kiện từ từng lượt gốc."""
+    tests = select_runs(rows)
+    validation = select_runs(rows, "val")
+    output = []
+    for name, runs in sorted(tests.items()):
+        r1, r5, r10, mrr = (fmean(float(row[k]) for row in runs) for k in METRICS)
+        val = fmean(float(row["recall@10"]) for row in validation[name])
+        output.append({
+            "system": name,
+            "runs": str(len(runs)),
+            "val_r10": f"{val:.8f}",
+            "test_r10": f"{r10:.8f}",
+            "first": f"{r1:.8f}",
+            "ranks_2_5": f"{r5 - r1:.8f}",
+            "ranks_6_10": f"{r10 - r5:.8f}",
+            "outside_10": f"{1 - r10:.8f}",
+            "first_given_hit": f"{r1 / r10:.8f}" if r10 else "",
+            "mrr_given_hit": f"{mrr / r10:.8f}" if r10 else "",
+        })
+    return output
+
+
+def verify_depth() -> list[Row]:
+    """So sánh từng khoảng hạng với bảng công bố, không làm tròn trước khi chia."""
+    actual = rank_breakdown(records("retrieval/all_runs.csv"))
+    require(actual == records("vision/rank_depth.csv"), "Sai phân rã thứ hạng")
+    return actual
+
+
 def verify_files() -> None:
-    """Kiểm tra SHA-256 và bản gốc CSV nếu có trong checkout."""
+    """Đòi hỏi đủ tệp công bố và đối chiếu những bảng giữ nguyên byte gốc."""
     manifest = config("sha256.json")
-    required = {"report.pdf", "config/retrieval.json", "config/generation.json", "vqa/models.csv",
-                "vision/hsv.json", "vision/ranking.csv", "retrieval/summary.csv", "vqa/report_ci.csv"}
-    required.update(p.relative_to(RESULTS).as_posix() for p in RESULTS.rglob("*")
-                    if p.suffix in {".json", ".csv", ".svg", ".pdf"} and p.name != "sha256.json")
-    require(required <= manifest.keys(), "Thiếu tệp trong danh sách SHA-256")
-    for key, expected in manifest.items():
-        path = (RESULTS / key).resolve()
-        require(path.is_relative_to(RESULTS) and path.is_file(), f"Sai đường dẫn {key}")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        require(digest == expected, f"SHA-256 lệch tại {key}")
-    folder = ROOT / "experiment"
-    if (folder / "retrieval").is_dir():
-        for path in (RESULTS / "retrieval").glob("*.csv"):
-            source = folder / "retrieval" / ("stage1_viwit_" + path.name)
-            require(source.read_bytes().splitlines() == path.read_bytes().splitlines(), path.name)
-    for path in folder.glob("*_VQA_9_Experiments.csv"):
-        require(path.read_bytes().splitlines() == (RESULTS / "vqa/models.csv").read_bytes().splitlines(),
-                "Bảng VQA thay đổi")
+    required = {"report.pdf", "latex/main.tex", "latex/references.bib", "sources.json", "config/retrieval.json",
+                "config/generation.json", "vqa/models.csv", "retrieval/summary.csv",
+                "retrieval/all_runs.csv", "vqa/report_ci.csv", "vision/hsv.json", "vision/ranking.csv", "vision/rank_depth.csv", "vision/relations.json"}
+    actual = {
+        p.relative_to(RESULTS).as_posix()
+        for p in RESULTS.rglob("*")
+        if p.is_file() and p.suffix in {".json", ".csv", ".svg", ".pdf", ".tex", ".bib", ".jpeg"}
+        and p != RESULTS / "sha256.json"
+    }
+    require(required <= actual == manifest.keys(), "Danh sách SHA-256 không khớp bộ kết quả")
+    for name, expected in manifest.items():
+        path = (RESULTS / name).resolve()
+        require(path.is_relative_to(RESULTS), f"Sai đường dẫn {name}")
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == expected, f"SHA-256 lệch tại {name}")
+    original = config("sources.json")["sha256"]
+    for key in ("all_runs", "cross_paired_ci", "paired_ci", "seed_sd", "summary"):
+        source = f"experiment/retrieval/stage1_viwit_{key}.csv"
+        require(original[source] == manifest[f"retrieval/{key}.csv"], f"Lệch bảng gốc {key}")
+    require(original["vqa/models.csv"] == manifest["vqa/models.csv"], "Bảng VQA thay đổi")
 
 
 if __name__ == "__main__":
     verify_files()
+    verify_depth()
+    verify_relations()
     print(f"Vi-WIT · {len(verify_retrieval())} hệ thống, 16 lượt test")
     print(f"VietCultureVQA · {len(verify_answers())} cấu hình, 20.418 câu mỗi cấu hình")
