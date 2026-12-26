@@ -1,0 +1,61 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\hypersetup{
+  unicode=true,
+  pdftitle={Truy xuất ảnh văn hóa Việt Nam từ đặc trưng thị giác đến bằng chứng cho hỏi đáp},
+  pdfauthor={Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh},
+  pdfsubject={CS406 — Xử lý ảnh và ứng dụng},
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\setlength{\emergencystretch}{2em}
+\definecolor{csink}{HTML}{233D4B}
+\definecolor{cslight}{HTML}{E6EFF2}
+\definecolor{csrust}{HTML}{904127}
+\begin{document}
+
+\title{Truy xuất ảnh văn hóa Việt Nam từ đặc trưng thị giác đến bằng chứng cho hỏi đáp}
+\author{\IEEEauthorblockN{Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh}
+\IEEEauthorblockA{Trường Đại học Công nghệ Thông tin, ĐHQG-HCM\\
+CS406 --- Xử lý ảnh và ứng dụng}}
+\maketitle
+\begin{abstract}
+Truy xuất ảnh văn hóa Việt Nam đòi hỏi phân biệt những đối tượng có màu sắc và bối cảnh tương tự, trong khi dấu hiệu nhận diện đôi khi chỉ chiếm một vùng nhỏ trên ảnh. Nghiên cứu khảo sát cách biểu diễn màu sắc, vị trí tương đối giữa các vùng ảnh và mối liên hệ giữa ảnh với văn bản. Trên 1.000 truy vấn Vi-WIT-M2KR, Jina-CLIP v2 đạt Recall@10 cao nhất trong tám cấu hình, với 208 truy vấn có đoạn tham chiếu trong mười hạng đầu. Ở bước hỏi đáp trên 20.418 câu VietCultureVQA, bổ sung trực tiếp tài liệu vào CulturalPangea đã tinh chỉnh làm Token F1 giảm từ 47,73\% xuống 41,45\%. Mô hình học cùng tài liệu đạt 47,72\%. Phân tích các câu đổi đáp án cho thấy một giới hạn của việc đánh giá qua điểm trung bình. Hai hệ thống đạt điểm gần nhau vẫn có thể nhận diện sai những đối tượng khác nhau. Để đánh giá vai trò của ảnh, cần xác định cả vùng chứa dấu hiệu nhận diện lẫn đối tượng mà đoạn văn mô tả.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Xử lý ảnh, Vision Transformer, truy xuất đa phương thức, học tương phản, văn hóa Việt Nam.
+\end{IEEEkeywords}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_dataset_preprocessing}
+\input{sections/04_retrieval_architecture}
+\input{sections/05_verified_experiments}
+\input{sections/05b_ranking}
+
+\input{sections/05c_sensitivity}
+
+\input{sections/06_conclusion_roadmap}
+
+\renewcommand{\refname}{Tài liệu tham khảo}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

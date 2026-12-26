@@ -1,27 +1,17 @@
-# Tiến độ chung
+# Phạm vi đã kiểm chứng
 
-Cập nhật ngày 15/10/2026 theo [quyết định](DECISIONS.md). Tiến độ dưới đây chỉ ghi phần nhóm đã kiểm.
-
-| Việc | Trạng thái | Bước tiếp theo |
+| Thành phần | Kết quả hiện có | Cách đối chiếu |
 |---|---|---|
-| Đề tài; Basic RAG → mKG-RAG | CS406: retrieval ảnh | Khóa qrels và split retrieval |
-| Payload | 28.520 file, 28.505 ảnh; local checksum khớp nguồn | Giữ provenance và license |
-| Mirror Git LFS | UPLOAD_VERIFIED; [25 ZIP shard](../data/BUNDLES.json), 12.924.980.008 byte/repo; full remote SHA-256/size khớp bản gốc | Dùng [receipt](../data/MIRROR-RECEIPT.json) khi đối chiếu |
-| Dọn dữ liệu tạm | BLOCKED — chưa xóa; checkout chỉ giữ LFS pointers | Hoàn tất cleanup |
-| Trùng ảnh | 1.044 file trùng SHA-256; 27.461 checksum ảnh khác nhau | Group split theo SHA; near-duplicate thị giác NOT_RUN |
-| Nhóm ba người | JH111334, khanghl, choeee766 | Chia việc trong issue |
-| Nền tảng tiền xử lý | [Kiểm thử offline trên nhánh Khang](Foundation/README.md) | Review đầu ra trước tích hợp downstream |
-| Qrels / split retrieval | HOLD | Review query–gallery và leakage |
-| Baseline / development / benchmark | Chưa chạy; model/compute HOLD | Chốt dữ liệu và cách chấm |
+| Ảnh nguồn | 28.505 tệp ảnh, 27.461 mã băm. Biên nhận xác minh đủ 25 gói tại thời điểm chuyển dữ liệu. | [Hồ sơ dữ liệu](../data/DATA-CARD.md) |
+| Truy xuất tại máy | Tạo chỉ mục HSV, loại ảnh trùng byte, so thứ hạng Euclid và cosine. | [Chạy nhanh](../README.md#quick-start) · [Kiểm thử](../tests/test_gallery.py) |
+| Truy xuất đoạn | Tám cấu hình trên 1.000 truy vấn kiểm thử Vi-WIT. Jina-CLIP v2 đạt 20,80% Recall@10. | [Kết quả](../results/retrieval/summary.csv) |
+| Vùng ảnh và quan hệ | 12.357 vùng ảnh, 482 quan hệ sau lọc ở cấp ảnh. | [Wiki1421](../results/config/wiki.json) |
+| Ứng dụng hỏi đáp | Chín cấu hình trên 20.418 câu. Đã tách riêng nhóm trùng ảnh với tập huấn luyện. | [Bảng điểm](../results/vqa/models.csv) · [Lát cắt](../results/vqa/graph.json) |
 
-[Data card](../data/DATA-CARD.md) giữ chi tiết. Kiểm checksum chứng minh byte khớp nguồn và hai remote; chưa chứng minh retrieval quality.
+## Phần còn mở
 
-14/10: CS406 chỉ truy xuất ảnh. Không đưa đáp án validation/test vào chỉ mục hay đồ thị. Qrels, model và compute còn HOLD.
+- **Nhãn truy xuất ảnh toàn kho — HOLD.** Cần người thẩm định cặp truy vấn – ảnh và tập đánh giá đã tách nhóm gần trùng. Chưa thể quy đổi điểm truy xuất đoạn thành độ chính xác tìm ảnh.
+- **Huấn luyện và suy luận mới — HOLD.** Các số liệu trên thuộc lượt chạy đã lưu. [Đối chiếu trên CPU](../notebooks/README.md) tính lại các bảng từ dữ liệu có sẵn. Việc chạy mô hình mới cần quyền sử dụng dữ liệu, trọng số và tài nguyên riêng.
+- **Phạm vi tái sử dụng.** [Biên nhận gói dữ liệu](../data/MIRROR-RECEIPT.json) xác nhận kích thước và SHA-256 lúc chuyển. Quyền từng ảnh và các bản gần trùng vẫn cần kiểm tra.
 
-
-15/10/2026 — PUBLISH-ISOLATION-005: [thiết kế CS406](Pipelines/CS406-PIPELINE.pdf) nằm trong Documents/Pipelines. Bảo toàn lịch sử Git, quyền dữ liệu, biên nhận và các gate HOLD.
-
-
-15/10 — SHARED-LAYOUT-006: [README](../README.md) là điểm vào chung cho đề tài, tài liệu và thành viên; PDF CS406 trở lại root. Notices chuyển vào Documents; Reference và khung triển khai tách đúng vai trò, chỉ dùng `.gitkeep`. Cấu trúc chưa là hệ thống chạy hoặc benchmark; toàn bộ gate dữ liệu/model/compute giữ nguyên.
-
-09/11/2026 — [Nền tảng CS406](Foundation/README.md) có code, kiểm thử offline, hợp đồng dữ liệu và báo cáo. Phần downstream tiếp tục theo phân công nhóm.
+[Quyết định theo giai đoạn](DECISIONS.md) · [Kiểm tra nền tảng Wiki40](VERIFICATION-STATUS-20261121-R2.md) · [Thiết kế thực nghiệm](EXPERIMENTS.md)

@@ -1,10 +1,14 @@
-# VCQA - Văn hóa việt nam
+# Trình diễn truy xuất ảnh văn hóa Việt Nam
 
 **CS406** · So sánh ba ảnh truy xuất với ảnh đầu vào, sau đó kiểm tra nguồn và quan hệ hỗ trợ cho câu hỏi.
 
 [Chế độ thường](https://drive.google.com/file/d/1AXP6Z8IcpZyZkwml210DQAn3AeA3F_0x/view) · [Mở rộng](https://drive.google.com/file/d/1MFuwlOUhYIO4wqCL17mgljqMwXx7lG2i/view) · [Demo UI trên Drive](https://drive.google.com/drive/folders/1wQzNmvwlMkxR6k580K8b8mKobL9b2CBn)
 
-## Chạy tại máy
+## Chọn phiên bản
+
+[Mã giao diện trong kho](../../SourceCode/demo_ui/README.md) dùng chỉ mục bên ngoài. [Ứng dụng HSV](../../README.md#quick-start) tạo chỉ mục từ thư mục ảnh cá nhân. Các bước dưới đây áp dụng cho gói trình chiếu đã đóng sẵn trên Drive.
+
+## Chạy gói trình chiếu
 
 1. Tải [gói chạy](https://drive.google.com/file/d/1OnDV-QxK6dqCnpKid4FdQuYn7TGNCOwA/view) và kiểm tra SHA-256 theo [bảng mã băm trên Git](SHA256SUMS.txt). Các tên tệp trong bảng chỉ các bản trên Drive.
 2. Giải nén, mở thư mục chứa `requirements.txt` và dùng Python 3.12 trong môi trường riêng.

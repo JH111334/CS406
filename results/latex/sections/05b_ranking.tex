@@ -1,0 +1,76 @@
+\section{Bộ mã hóa đưa đoạn đúng lên hạng nào?}
+\label{sec:rank}
+Trong một giao diện tìm kiếm, người dùng có thể xem nhiều kết quả cạnh nhau. Một bộ sinh chỉ nhận đoạn đầu lại phụ thuộc vào chính xác ứng viên đứng đầu danh sách. Chênh lệch giữa hai cách sử dụng này có thể đo trực tiếp trên Vi-WIT mà không cần sinh đáp án.
+
+\subsection{Phân rã theo vị trí xuất hiện đầu tiên}
+Gọi $r_i$ là vị trí của đoạn tham chiếu đầu tiên cho truy vấn $i$, với $r_i=\infty$ nếu không tìm thấy. Đặt $R_k$ là Recall@$k$ trên thang từ 0 đến 1. Tỷ lệ truy vấn có lần khớp đầu tiên thuộc từng khoảng hạng là
+\[
+ p_1=R_1,\quad p_{2:5}=R_5-R_1,\quad
+ p_{6:10}=R_{10}-R_5.
+\]
+Ba thành phần loại trừ nhau. Phần còn lại $1-R_{10}$ gồm cả trường hợp khớp ở hạng 11 trở đi. Cách đếm này giữ mỗi truy vấn đúng một lần ngay cả khi nhiều đoạn cùng được chấp nhận.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[x=.031cm,y=.77cm,font=\footnotesize]
+\foreach \x in {0,50,100,150,200}{
+ \draw[black!15] (\x,.55)--(\x,5.52);
+ \node[below] at (\x,.55) {\x};}
+\foreach \y/\name/\a/\b/\c in {5/D2/65/158/208,4/Q1/32.667/84.333/115.667,3/Q2/33.667/82.333/116.333,2/Q3/33.333/84.667/117,1/Q4/14.667/49/75.333}{
+ \node[anchor=east] at (0,\y) {\name};
+ \fill[csink] (0,\y-.24) rectangle (\a,\y+.24);
+ \fill[teal!70!black] (\a,\y-.24) rectangle (\b,\y+.24);
+ \fill[csrust!45] (\b,\y-.24) rectangle (\c,\y+.24);}
+\foreach \x/\ink/\lab in {0/csink/{Hạng 1},67/teal!70!black/{Hạng 2--5},145/csrust!45/{Hạng 6--10}}{
+ \fill[\ink] (\x,5.95) rectangle (\x+9,6.28);
+ \node[anchor=west] at (\x+10,6.1) {\lab};}
+\end{tikzpicture}
+\caption{Số truy vấn theo hạng khớp đầu tiên trên 1.000 truy vấn kiểm thử. Q1--Q4 lấy trung bình ba lượt huấn luyện. Chiều dài toàn thanh là số truy vấn tìm được trong mười hạng đầu.}
+\label{fig:depth}
+\end{figure}
+
+Với D2, 65 truy vấn khớp ngay hạng đầu, 93 truy vấn cần xem thêm đến hạng 5 và 50 truy vấn chỉ khớp ở nửa sau danh sách. Vì vậy, nếu chỉ chuyển đoạn đầu cho bộ sinh, 143 trong 208 trường hợp có đoạn tham chiếu ở mười hạng đầu sẽ thiếu chính đoạn đó. Chuyển năm đoạn nâng số truy vấn được bao phủ lên 158. Mức tăng từ đoạn thứ sáu đến đoạn thứ mười nhỏ hơn dù số vị trí bổ sung lớn hơn.
+
+Một cách đọc khác của Hình~\ref{fig:depth} là tách hai loại sai số. Với 143 trường hợp nói trên, một bộ xếp hạng lại hoàn hảo trong mười ứng viên có thể đưa đoạn tham chiếu lên đầu. Với 792 truy vấn còn lại, đổi thứ tự mười ứng viên không thể cải thiện Recall@1 theo bộ nhãn hiện có. Trường hợp thứ hai đòi hỏi thay đổi tập ứng viên hoặc kiểm tra lại độ đầy đủ của nhãn. Đây là giới hạn lý thuyết của phép sắp xếp lại trên danh sách cố định.
+
+\subsection{Độ tập trung ở đầu danh sách}
+Khi $R_{10}>0$, hai tỷ số sau mô tả chất lượng thứ tự trong nhóm truy vấn đã tìm được đoạn tham chiếu:
+\[
+ P_1=\frac{R_1}{R_{10}},\qquad
+ P_r=\frac{\mathrm{MRR@10}}{R_{10}}.
+\]
+$P_1$ là tỷ lệ khớp ngay ở vị trí đầu trong nhóm này. $P_r$ là trung bình nghịch đảo hạng có điều kiện, nên việc dịch từ hạng hai lên hạng nhất có trọng số lớn hơn dịch từ hạng mười lên hạng chín. Với các cấu hình huấn luyện ba lần, tử và mẫu cùng gộp các lượt trước khi chia.
+
+\begin{table}[!ht]
+\centering\small
+\caption{Độ phủ trên hai tập 1.000 truy vấn và thứ hạng có điều kiện trên tập kiểm thử. Hai cột đầu là Recall@10 (\%).}
+\label{tab:depth}
+\begin{tabular}{lrrrr}
+\toprule
+Mô hình & Kiểm định & Kiểm thử & $P_1$ (\%) & $P_r$\\
+\midrule
+D2 & 19,10 & 20,80 & 31,25 & 0,502\\
+Q1 & 9,20 & 11,57 & 28,24 & 0,484\\
+Q2 & 9,73 & 11,63 & 28,94 & 0,481\\
+Q3 & 9,97 & 11,70 & 28,49 & 0,475\\
+Q4 & 8,40 & 7,53 & 19,47 & 0,391\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Q3 đạt trung bình 117 truy vấn có đoạn đúng trong mười hạng đầu. Khoảng cách với D2 là 91 truy vấn. Trong số đã tìm được, tỷ lệ đứng đầu chỉ cách nhau 2,76 điểm phần trăm. Hai mẫu số của $P_1$ gồm những truy vấn có thể khác nhau. Do đó, tỷ số gần nhau không bảo đảm hai hệ thống sắp xếp tốt như nhau trên cùng một truy vấn. Một phép so sánh trực tiếp cần lấy giao hai tập khớp và đo hiệu hạng theo cặp.
+
+\subsection{Từ phép ghép đặc trưng đến sai số}
+D2 cho phép truy ngược ưu tiên giữa hai đoạn $a,b$ về hai thành phần hình ảnh và câu chữ. Đặt $\Delta v=v_a-v_b$. Khi vector ghép khác không, dấu của hiệu điểm giữa hai đoạn bằng dấu của
+\[
+ m(\alpha)=\alpha i^\top\Delta v+(1-\alpha)t^\top\Delta v .
+\]
+Nếu hai tích vô hướng cùng dương, mọi trọng số từ 0 đến 1 đều ưu tiên $a$. Nếu chúng trái dấu, ngưỡng đổi thứ tự nằm tại
+\[
+ \alpha^*=\frac{t^\top\Delta v}{t^\top\Delta v-i^\top\Delta v}.
+\]
+Chẳng hạn, với câu hỏi chỉ yêu cầu tên vật thể, phần chữ có thể ít phân biệt hai ứng viên cùng loại. Khi đó, việc cắt mất vùng có hoa văn đặc trưng có thể đảo dấu đóng góp của ảnh. Công thức trên chỉ ra đại lượng cần đo cho giả thuyết này. Bảng~\ref{tab:depth} không chứa điểm từng thành phần để xác nhận nguyên nhân cho một ảnh cụ thể.
+
+Ở Q3, câu hỏi đã tương tác với các vùng ảnh qua Q-Former trước khi bổ sung đặc trưng PhoBERT. Ở Q4, các token của hai phương thức cùng đi qua các tầng chú ý. Thay trọng số sau mã hóa không thể tái tạo hai phép tương tác đó. Muốn xác định vùng ảnh nào quyết định thứ tự, có thể giữ nguyên câu hỏi, lần lượt che vùng đối tượng và một vùng nền cùng diện tích rồi đo mức đổi của hiệu điểm giữa cùng hai đoạn. Với ảnh có nhiều người, vùng đối chứng cần tránh che người thứ hai đang mang cùng loại trang phục.
+
+D2 dẫn đầu cả trên kiểm định lẫn kiểm thử. Riêng Q4 đạt 8,40\% trên kiểm định và 7,53\% trên kiểm thử, trong khi Q1--Q3 đều có chiều chênh lệch ngược lại. Hai tập gồm các nhóm truy vấn khác nhau. Phần chênh này mô tả độ nhạy theo tập đánh giá, chưa đủ để suy ra quá khớp. Phép thử tiếp theo thu hẹp phạm vi về đúng một yếu tố có thể kiểm soát trực tiếp, đó là thay đổi điểm ảnh của cùng truy vấn.

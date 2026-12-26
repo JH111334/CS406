@@ -1,0 +1,43 @@
+\section{Cơ sở lý thuyết về biểu diễn ảnh}
+\subsection{Thông tin bị mất khi đếm màu}
+Bộ trích xuất chuyển ảnh RGB 8 bit sang HSV và chia đều ba miền $[0,180)$, $[0,256)$, $[0,256)$ thành tám khoảng mỗi trục. Gọi $b(p)$ là ô màu của điểm ảnh $p$ trong ảnh $I$ có $N$ điểm. Histogram chuẩn hóa L1 gồm 512 phần tử
+\[
+ h_j(I)=N^{-1}\sum_{p\in I}\mathbf{1}\{b(p)=j\}.
+\]
+Mọi hoán vị vị trí điểm ảnh đều bảo toàn $h$. Ví dụ, một mảng đỏ ở áo diễn viên và một mảng đỏ cùng diện tích ở phông sân khấu đóng góp như nhau nếu cùng ô màu. Chuyển từ khoảng cách Euclid sang cosine chỉ thay cách so sánh hai vector đã mất thông tin vị trí.
+
+\subsection{Mảnh ảnh và mã hóa vị trí}
+Vision Transformer (ViT) biểu diễn ảnh thành một chuỗi mảnh \cite{vit}. Với ảnh kích thước $H\times W$ và mảnh vuông cạnh $P$, giả sử $H$ và $W$ đều chia hết cho $P$, số mảnh là $n=HW/P^2$. Sau khi trải phẳng từng mảnh RGB thành $x_i\in\mathbb R^{3P^2}$, một mô hình ViT dùng mã vị trí cộng có đầu vào
+\[
+ z_i=x_iE+e_i,\qquad E\in\mathbb R^{3P^2\times D}.
+\]
+Ma trận $E$ học đặc trưng cục bộ, còn $e_i$ phân biệt vị trí. Hai vùng cùng màu ở hai vị trí có thể tạo ra hai token khác nhau. Đây là nguyên lý minh họa của ViT. Cách biểu diễn vị trí cụ thể phụ thuộc vào từng bộ mã hóa.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[anchor=south west,inner sep=0] at (0,0) {\includegraphics[width=3.9cm]{figures/196.jpeg}};
+\foreach \i in {1,...,5}{\draw[white,thick] ({\i*.65},0)--({\i*.65},2.418);}
+\foreach \i in {1,...,3}{\draw[white,thick] (0,{\i*.6045})--(3.9,{\i*.6045});}
+\draw[-{Stealth},thick,csink] (4.04,1.2)--(4.62,1.2);
+\foreach \i in {0,...,3}{
+\draw[fill=cslight,draw=csink] (4.78,{\i*.6+.04}) rectangle (5.55,{\i*.6+.48});
+\node[font=\footnotesize] at (5.16,{\i*.6+.26}) {$z_{\i}$};}
+\draw[-{Stealth},thick,csink] (5.7,1.2)--(6.22,1.2);
+\node[fill=csink,text=white,align=center,inner sep=5pt,font=\small] at (7.21,1.2) {Tự chú ý\\giữa các\\mảnh};
+\end{tikzpicture}
+\caption{Mỗi mảnh ảnh được chiếu thành một token có vị trí. Lưới $6\times4$ và bốn token minh họa quy trình, không biểu thị kích thước mảnh thật hay trọng số chú ý của mô hình.}
+\label{fig:patch}
+\end{figure}
+
+\subsection{Liên kết chi tiết giữa các vùng}
+Trong một đầu tự chú ý, ba phép chiếu tạo ra truy vấn $Q$, khóa $K$ và giá trị $V$ từ chuỗi token. Đầu ra là
+\[
+ A=\operatorname{softmax}\!\left(QK^\top/\sqrt{d_k}\right),\quad Y=AV.
+\]
+Mỗi hàng $A_i$ xác định mức đóng góp của các vùng vào biểu diễn tại vị trí $i$. Chẳng hạn, một vùng chứa tay áo có thể nhận thông tin từ khuôn mặt và đạo cụ ở xa. Hình~\ref{fig:patch} mô tả cơ chế này. Muốn xác định vùng nào thực sự chi phối thứ hạng, cần che từng vùng và đo lại điểm.
+
+Với tự chú ý toàn cục, số cặp được xét tỷ lệ với $n^2$. Giảm một nửa cạnh mảnh ở cùng độ phân giải làm số token tăng bốn lần và số cặp tăng xấp xỉ mười sáu lần. Vì vậy việc giữ chi tiết nhỏ của hoa văn hay nhạc cụ phải được cân nhắc cùng bộ nhớ và thời gian tính toán.
+
+\subsection{Đưa ảnh và văn bản về cùng không gian}
+CLIP học biểu diễn cho phép so sánh ảnh với văn bản qua tích vô hướng giữa hai vector chuẩn hóa \cite{radford2021clip}. Jina-CLIP v2 phát triển hướng này cho dữ liệu đa ngữ \cite{koukounas2024jinaclipv2}. BLIP-2 dùng các truy vấn học được để đọc đặc trưng ảnh qua chú ý chéo \cite{li2023blip2}. Vintern kết nối bộ mã hóa ảnh với mô hình ngôn ngữ hỗ trợ tiếng Việt \cite{doan2024vintern}. Ba hướng trên khác nhau ở thời điểm câu hỏi có thể tác động đến cách tổng hợp thông tin thị giác.

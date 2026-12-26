@@ -1,4 +1,7 @@
 # CS406 - Kiến Trúc Pipeline và Đặc Tả Module Hệ Thống
+
+Bản thiết kế ban đầu mô tả cả các thành phần dự kiến. [Kiến trúc đã triển khai](../ARCHITECTURE.md) và [kết quả kiểm thử](../../results/README.md) xác định phạm vi bàn giao.
+
 **Đề tài:** Truy xuất tài nguyên ảnh di sản văn hóa Việt Nam (Visual Asset Retrieval)  
 **Bộ dữ liệu:** `Viet-Cultural-VQA` (28.505 tệp ảnh trên đĩa; 27.461 tài nguyên ảnh duy nhất)  
 **Thời gian cập nhật:** Tháng 11/2026
