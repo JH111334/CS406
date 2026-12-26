@@ -23,3 +23,13 @@ Trên [Vi-WIT](../results/config/retrieval.json), Jina-CLIP v2 kết hợp vecto
 Ở [Wiki1421](../results/config/wiki.json), GroundingDINO xác định vùng, Qwen2.5-VL đề xuất quan hệ và SigLIP biểu diễn vùng ảnh. Tín hiệu thực thể giúp chọn đối tượng. Tín hiệu quan hệ giúp xác định đoạn mô tả thuộc tính hoặc hành động. Bước mở rộng giữ giới hạn [20 đơn vị, 10 bài, 15 nút và 10 quan hệ](../results/config/stage2.json). Liên kết dùng để điều hướng vẫn cần đối chiếu với đoạn nguồn trước khi làm căn cứ trả lời.
 
 [Notebook](../notebooks/README.md) và [bảng kết quả](../results/README.md) cho phép kiểm tra lại các phép tổng hợp từ lượt chạy đã lưu. [Thiết kế ban đầu](Pipelines/CS406-PIPELINE.pdf) và [đặc tả tháng 11](Reports/PIPELINE-SPECIFICATION.md) lưu các phương án ở thời điểm thiết kế. Khi đối chiếu hành vi hiện tại, dùng các module và cấu hình liên kết ở trên.
+
+## Kiểm tra chiều phụ thuộc
+
+[Hợp đồng phân tầng](arch-layers.json) cho phép mỗi mô-đun nhập mô-đun cùng tầng hoặc có `rank` thấp hơn. Tên mô-đun ứng với đường dẫn tính từ gốc repo. Tệp `__init__.py` nhận tên của gói.
+
+[Gallery](../SourceCode/gallery.py) phối hợp đặc trưng HSV, truy xuất và đóng gói bằng chứng. Các mô-đun tính đặc trưng có thể dùng hàm chuẩn hóa nhưng không được gọi ngược vào gallery hoặc ứng dụng. Giao diện độc lập có gốc import riêng trong `SourceCode/demo_ui/src`.
+
+[Trình kiểm tra](../scripts/check_architecture.py) dùng thư viện chuẩn Python để phân tích import tĩnh, kể cả trong thân hàm. Mỗi mô-đun thuộc đúng một tầng. Danh sách `import_roots` mô tả thứ tự tìm tên ngắn trong từng gói. Số cặp phụ thuộc phân biệt có thể khác số câu lệnh import. Lệnh nạp mã động không thuộc phạm vi kiểm tra.
+
+Từ thư mục gốc, chạy `python scripts/check_architecture.py` và [bộ kiểm thử](../tests/test_architecture.py) để kiểm tra trên bản clone mới. Với môi trường có `arch-check`, chạy `python scripts/check_architecture.py --install` sau khi nhận hoặc sửa hợp đồng. Lệnh này đồng bộ riêng `.agents/arch-layers.json` trên máy. Sau đó chạy `arch-check --path . --strict` qua CLI cục bộ. Nếu bản cục bộ đã cũ, kiểm thử sẽ báo sai lệch.

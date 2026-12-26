@@ -1,0 +1,120 @@
+{
+  "include_lazy_imports": true,
+  "script_import_root": "SourceCode",
+  "import_roots": {
+    "SourceCode.demo_ui.*": [
+      "SourceCode.demo_ui.src"
+    ],
+    "tests.test_demo_isolation": [
+      "SourceCode.demo_ui.src"
+    ]
+  },
+  "layers": [
+    {
+      "rank": 0,
+      "name": "Identity and primitives",
+      "modules": [
+        "SourceCode",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.errors",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.versions",
+        "SourceCode.preprocessing",
+        "SourceCode.preprocessing.entity_stopwords",
+        "SourceCode.preprocessing.catalog_io",
+        "SourceCode.preprocessing.gallery_identity"
+      ]
+    },
+    {
+      "rank": 1,
+      "name": "Normalization and features",
+      "modules": [
+        "SourceCode.preprocessing.entity_canonicalizer",
+        "SourceCode.preprocessing.prepare_metadata_db",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.normalization",
+        "SourceCode.features"
+      ],
+      "globs": [
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.normalization.*",
+        "SourceCode.features.*"
+      ]
+    },
+    {
+      "rank": 2,
+      "name": "Entity preparation and encoders",
+      "modules": [
+        "SourceCode.preprocessing.vision_entity_merger",
+        "SourceCode.preprocessing.vqa_entity_pipeline",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.contracts",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.encoders"
+      ],
+      "globs": [
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.encoders.*"
+      ]
+    },
+    {
+      "rank": 3,
+      "name": "Index search and ranking",
+      "modules": [
+        "SourceCode.retrieval",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.retrieval"
+      ],
+      "globs": [
+        "SourceCode.retrieval.*",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.retrieval.*"
+      ]
+    },
+    {
+      "rank": 4,
+      "name": "Evidence and graphs",
+      "modules": [
+        "SourceCode.evidence",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.evidence",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.graph"
+      ],
+      "globs": [
+        "SourceCode.evidence.*",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.evidence.*",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.graph.*"
+      ]
+    },
+    {
+      "rank": 5,
+      "name": "Gallery and live retrieval",
+      "modules": [
+        "SourceCode.gallery",
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.ui"
+      ],
+      "globs": [
+        "SourceCode.demo_ui.src.cs406_visual_retrieval.ui.*"
+      ]
+    },
+    {
+      "rank": 6,
+      "name": "Application entry points",
+      "modules": [
+        "SourceCode.app",
+        "SourceCode.demo_ui.app"
+      ]
+    },
+    {
+      "rank": 7,
+      "name": "Offline tools and review",
+      "modules": [
+        "notebooks.review"
+      ],
+      "globs": [
+        "scripts.*"
+      ]
+    },
+    {
+      "rank": 8,
+      "name": "Tests",
+      "modules": [
+        "notebooks.test_review"
+      ],
+      "globs": [
+        "tests.*"
+      ]
+    }
+  ]
+}
