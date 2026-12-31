@@ -1,110 +1,150 @@
-# CS406 · Truy xuất ảnh văn hóa Việt Nam
+# Vi-QM · Retrieving Vietnamese Cultural Documents from Images and Questions
 
-**Xử lý ảnh và ứng dụng** · Hoàng Nguyễn Minh Khang, Huỳnh Lâm Bảo Khang, Phạm Ngọc Minh
+**Truy xuất tư liệu văn hóa Việt Nam từ ảnh và câu hỏi bằng biểu diễn đa phương thức**
 
-[Chạy nhanh](#quick-start) · [Notebook](#notebooks) · [Ví dụ đối chiếu](notebooks/README.md) · [Kết quả](results/README.md) · [Báo cáo PDF](results/report.pdf) · [LaTeX](results/latex/main.tex) · [Cấu hình](results/config/README.md) · [Mã nguồn](SourceCode/README.md)
+<a id="team"></a>
+
+| Thông tin | Nội dung |
+|---|---|
+| Trường | Trường Đại học Công nghệ Thông tin, Đại học Quốc gia Thành phố Hồ Chí Minh (UIT, ĐHQG-HCM) |
+| Khoa | Khoa học Máy tính |
+| Môn học | CS406 – Xử lý ảnh và ứng dụng |
+| Giảng viên hướng dẫn | Cáp Phạm Đình Thăng |
+| Sinh viên thực hiện | [Hoàng Nguyễn Minh Khang](https://github.com/JH111334), [Huỳnh Lâm Bảo Khang](https://github.com/khanghl) và [Phạm Ngọc Minh](https://github.com/choeee766) |
+
+[Báo cáo trong repo](results/report.pdf) · [Slide](https://www.canva.com/d/ixyIyyI_5OdDGpb) · [Notebook truy xuất](notebooks/02_viwit_retrieval.ipynb) · [Demo](SourceCode/demo_ui/README.md) · [Chạy trên CPU](#quick-start) · [Kết quả](results/README.md) · [Tái lập](#notebooks)
 
 <a id="topic"></a>
 
-## Bài toán
+## Vì sao ảnh Tuồng lại tìm ra Hát Xoan?
 
-Truy xuất ảnh văn hóa đòi hỏi phân biệt các chủ thể có màu sắc và bố cục gần nhau. Hệ thống khai thác hai nguồn thông tin từ ảnh và câu hỏi để tìm đoạn tư liệu phù hợp, sau đó đánh giá mức độ hỗ trợ của tư liệu đối với câu trả lời.
+Trong [ví dụ bảy ảnh sân khấu](notebooks/01_hsv_ranking.ipynb), ảnh truy vấn là **Tuồng 000031**. Cả khoảng cách Euclid lẫn khoảng cách cosine đều xếp ảnh Hát Xoan trước ảnh Tuồng 000003. Hai ảnh có thể giống nhau về màu sắc dù nhân vật có trang phục và cách hóa trang khác nhau.
 
-Trên **1.000 truy vấn ảnh và câu hỏi**, Jina-CLIP v2 đưa đoạn tham chiếu vào mười hạng đầu **208 lần**. Phép đo này đánh giá truy xuất đoạn văn. Ví dụ bảy ảnh dùng để quan sát thứ hạng theo màu, chưa có nhãn liên quan để tính Recall trên toàn kho ảnh.
+Nếu người xem hỏi về cách hóa trang, hệ thống cần tìm đoạn văn mô tả đúng chi tiết đó. **Việc cho câu hỏi tương tác với đặc trưng vùng ảnh và bổ sung biểu diễn tiếng Việt có giúp đưa đoạn tham chiếu lên đầu danh sách không?**
 
-[![Recall của tám bộ truy xuất trên Vi-WIT](results/overview.svg)](results/retrieval/summary.csv)
+<a id="architecture"></a>
+
+1. [Tìm ảnh theo màu](SourceCode/gallery.py). Ứng dụng đọc khung hình đầu, chỉnh hướng theo EXIF và [chia mỗi kênh HSV thành 8 khoảng](SourceCode/features/extract_histogram.py). Histogram 512 chiều được chuẩn hóa L1. [Bộ xếp hạng](SourceCode/retrieval/search_engine.py) so sánh các vector, sau đó ứng dụng loại chính ảnh truy vấn theo mã băm.
+2. [Tìm đoạn bằng ảnh và câu hỏi](results/config/retrieval.json). Vi-QM cơ sở dùng 32 truy vấn của Q-Former để đọc đặc trưng từ EVA-ViT-g đã đóng băng. Biến thể thứ hai thêm bộ biến đổi câu hỏi hai lớp. Biến thể thứ ba dùng một cổng học được để kết hợp thêm vector của PhoBERT.
+3. [Đối chiếu vùng ảnh với văn bản](notebooks/03_wiki1421_evidence.ipynb). Trên Wiki1421, Grounding DINO phát hiện vùng ảnh. Hệ thống kiểm tra quan hệ giữa hai vùng với vị từ và thực thể trong cùng mục bài viết. Ví dụ, với ảnh Quan họ, cần ghép đúng từng người với áo của họ trước khi dùng quan hệ làm bằng chứng.
+
+```mermaid
+flowchart LR
+    A["Ảnh truy vấn"] --> H["Histogram HSV"] --> I["Ảnh gần nhất"]
+    A --> V["Đặc trưng vùng ảnh"]
+    Q["Câu hỏi tiếng Việt"] --> M["Vi-QM"]
+    V --> M
+    M --> R["Xếp hạng đoạn Vi-WIT"]
+    W["Ảnh và văn bản Wiki1421"] --> E["Vùng ảnh và quan hệ"] --> P["Đoạn nguồn cho hỏi đáp"]
+```
+
+*Ba phép thử có đầu ra riêng. Ví dụ HSV xếp hạng sáu ảnh. Vi-WIT đo thứ hạng đoạn văn. Wiki1421 dùng để kiểm tra liên kết giữa vùng ảnh và văn bản trong ứng dụng hỏi đáp.*
+
+## Kết quả trên 1.000 truy vấn Vi-WIT
+
+Mỗi truy vấn gồm một ảnh và một câu hỏi, có một đoạn tham chiếu trong kho 50.000 đoạn. Recall@k là tỷ lệ truy vấn tìm được đoạn đó trong k vị trí đầu. MRR@10 lấy trung bình nghịch đảo thứ hạng, tính 0 nếu đoạn nằm ngoài mười vị trí đầu.
+
+| Bộ truy xuất | Recall@1 (%) | Recall@5 (%) | Recall@10 (%) | MRR@10 |
+|---|---:|---:|---:|---:|
+| Vi-QM cơ sở (Q1) | 3,27 | 8,43 | 11,57 | 0,05594 |
+| Thêm bộ biến đổi câu hỏi (Q2) | 3,37 | 8,23 | 11,63 | 0,05593 |
+| Thêm nhánh PhoBERT và cổng (Q3) | 3,33 | 8,47 | 11,70 | 0,05559 |
+| Jina-CLIP v2, giữ nguyên trọng số | **6,50** | **15,80** | **20,80** | **0,10440** |
+
+Điểm của từng biến thể Vi-QM là trung bình trên ba seed 17, 42 và 73. Jina-CLIP v2 được đánh giá một lần. Q3 cao hơn Q1 **0,13 điểm phần trăm Recall@10**. Khoảng tin cậy 95% từ −0,63 đến 0,91 chứa 0. Q3 tăng ở seed 42 nhưng giảm ở seed 17 và 73. Hai thành phần bổ sung chưa cải thiện thứ hạng một cách nhất quán.
+
+Jina-CLIP v2 đứng đầu trong tám cấu hình. Trong 208 truy vấn tìm thấy đoạn tham chiếu ở mười vị trí đầu, 65 truy vấn khớp ngay hạng nhất, 93 ở hạng 2–5 và 50 ở hạng 6–10. Nếu chỉ giữ năm đoạn, hệ thống bỏ sót 50 trường hợp cuối.
+
+[Điểm tám cấu hình](results/retrieval/summary.csv) · [Từng lượt chạy](results/retrieval/all_runs.csv) · [Độ lệch chuẩn](results/retrieval/seed_sd.csv) · [So sánh ghép cặp](results/retrieval/paired_ci.csv) · [Phân bố thứ hạng](results/vision/rank_depth.csv)
+
+[![Recall của tám cấu hình truy xuất đoạn trên Vi-WIT](results/overview.svg)](results/retrieval/summary.csv)
+
+### Từ vùng ảnh đến bằng chứng
+
+Trên [4.369 ảnh Wiki1421](results/config/wiki.json), hệ thống phát hiện 12.357 vùng. Sau khi lọc còn 482 quan hệ ở cấp ảnh. Trong đó, 457 quan hệ gắn được với văn bản, tạo ra 581 lượt đối chiếu theo vị trí xuất hiện. Trong 397 lượt có căn cứ cùng mục, chỉ 46 lượt khớp vị từ. Mô hình xác nhận 6 trong 8 lượt qua được các bước lọc cuối. Tỷ lệ này chỉ mô tả tám lượt đã chọn.
+
+Trong [thử nghiệm hỏi đáp trên 20.418 câu](results/vqa/models.csv), ba bộ chọn dùng chung trọng số của [CulturalPangea-7B](https://huggingface.co/neulab/CulturalPangea-7B) sau tinh chỉnh. Token F1 đạt 44,26% khi giữ hạng kết hợp, 44,29% khi xếp theo thực thể và 43,99% khi duyệt thêm quan hệ. Nhánh cuối giải mã theo lô 32, hai nhánh đầu giải mã từng câu. Chưa thể quy chênh lệch cho riêng cách chọn đoạn.
+
+[Đối chiếu quan hệ](results/vision/relations.json) · [Hai trường hợp Tuồng](results/vqa/cases.json) · [Thiết kế thí nghiệm](Documents/EXPERIMENTS.md)
 
 <a id="quick-start"></a>
 
-## Chạy nhanh trên CPU
+## Chạy thử trên CPU
 
-Tại thư mục gốc, Python 3.12 kiểm tra SHA-256 và tính lại bảng tổng hợp bằng thư viện chuẩn. Có thể đọc trực tiếp các ô kết quả trong notebook trên GitHub.
+Chạy từ thư mục gốc với Python 3.12. Trên Windows, nếu `python` trỏ đến phiên bản khác, thay `python` bằng `py -3.12` trong các lệnh dưới đây. Lệnh đầu đọc [kết quả HSV](results/vision/ranking.csv) và in hai ảnh gần nhất theo Euclid. Cả ba lệnh chỉ dùng thư viện chuẩn.
 
 ```bash
+python -B -c "import csv; f=open('results/vision/ranking.csv',encoding='utf-8-sig'); print([(r['candidate'],r['distance']) for r in csv.DictReader(f) if r['metric']=='euclidean'][:2])"
 python -B notebooks/review.py
 python -B -m unittest discover -s notebooks
 ```
 
-Với kho ảnh riêng, đặt ít nhất hai ảnh khác byte vào thư mục `photos`. Lệnh sau tạo chỉ mục HSV và mở ứng dụng Streamlit bằng PowerShell.
+Kết quả dự kiến là `[('93', '0.1483'), ('195', '0.1956')]`. [Mã ảnh và số đếm HSV](results/vision/hsv.json) cho biết ảnh 93 là Hát Xoan và ảnh 195 là Tuồng. Hai lệnh sau kiểm tra mã băm, các bảng tổng hợp và phép tính trong notebook.
+
+Để kiểm tra tác động của độ đo, xem [kiểm thử xếp hạng](tests/test_gallery.py). Hai vị trí đầu giữ nguyên khi đổi sang cosine, nhưng ảnh 90 và 191 đổi chỗ ở hạng 3 và 4. Bộ thử còn bao gồm ảnh trùng byte và trường hợp yêu cầu nhiều kết quả hơn số ảnh còn lại.
+
+### Tìm kiếm với ảnh của bạn
+
+Đặt ít nhất hai ảnh khác nhau về nội dung tệp vào thư mục `photos`. Trong PowerShell, chạy lần lượt các lệnh sau. Chọn thư mục mới cho chỉ mục.
 
 ```powershell
 python -m pip install -r requirements-gallery.txt
 python -B -m unittest discover -s tests
 $env:CS406_IMAGES = "photos"
 $env:CS406_INDEX = "local-index"
-python -m SourceCode.gallery photos local-index
-python -m streamlit run SourceCode/app.py
+python -B -m SourceCode.gallery photos local-index
+python -m streamlit run SourceCode/app.py --server.address=127.0.0.1
 ```
+
+Thẻ **Kho ảnh** cho phép đổi ảnh và khoảng cách. Thẻ **Truy xuất đoạn văn** hiển thị kết quả Vi-WIT đã lưu. Khi thay ảnh, hãy dựng lại chỉ mục. [Demo Wiki40](SourceCode/demo_ui/README.md) dùng kho và chỉ mục riêng.
 
 <a id="notebooks"></a>
 
-## Từ ảnh đến kết quả
+## Tái lập thí nghiệm
 
-| Thí nghiệm | Notebook | Kết quả hoặc cấu hình |
-|---|---|---|
-| Kho ảnh | [Histogram HSV](notebooks/01_hsv_ranking.ipynb) | [Thứ hạng của sáu ảnh](results/vision/ranking.csv) |
-| Vi-WIT | [Bộ mã hóa và mẫu âm](notebooks/02_viwit_retrieval.ipynb) | [8 hệ thống, 16 lượt test](results/retrieval/summary.csv) |
-| Wiki1421 | [Vùng ảnh, thực thể và RRF](notebooks/03_wiki1421_evidence.ipynb) | [Ngưỡng và ngân sách đồ thị](results/config/stage2.json) |
-| LoRA | [Lịch học và đường loss](notebooks/04_lora_training.ipynb) | [127 bước học tiếp từ G1](results/config/train.json) |
-| VietCultureVQA | [Phân tích lỗi theo nhóm](notebooks/05_vqa_errors.ipynb) | [9 cấu hình, 20.418 câu](results/vqa/models.csv) |
+| Thành phần | Nội dung có thể kiểm tra |
+|---|---|
+| [SourceCode](SourceCode/README.md) | [Lập chỉ mục](SourceCode/features/build_index.py), tìm ảnh và [đóng gói kết quả](SourceCode/evidence/evidence_packager.py) |
+| [notebooks](notebooks/README.md) | Năm notebook về HSV, Vi-WIT, Wiki1421, [LoRA](notebooks/04_lora_training.ipynb) và [lỗi hỏi đáp](notebooks/05_vqa_errors.ipynb) |
+| [results/config](results/config/README.md) | Cách chia tập, siêu tham số, bộ mã hóa và điều kiện đo |
+| [results](results/README.md) | Bảng điểm, [độ trễ và bộ nhớ](results/retrieval/summary.csv), [mã băm](results/sha256.json) |
+| [tests](tests/) và [scripts](scripts/) | [Kiểm thử kho ảnh](tests/test_gallery.py), [đặc trưng và truy xuất](tests/test_features_retrieval.py), [kiểm tra kiến trúc](scripts/check_architecture.py) |
+| [Documents](Documents/ARCHITECTURE.md) | [Sơ đồ hệ thống](Documents/Pipelines/CS406-PIPELINE.pdf), [quyết định](Documents/DECISIONS.md) và [phạm vi đã kiểm chứng](Documents/PROGRESS.md) |
 
-<a id="architecture"></a>
+Ba biến thể Vi-QM dùng 10.000 truy vấn huấn luyện, 1.000 truy vấn kiểm định và 1.000 truy vấn kiểm thử. Mỗi lượt học dùng hàm mất mát tương phản InfoNCE, bộ tối ưu AdamW, tốc độ học 10⁻⁵, nhiệt độ 0,07, hai truy vấn mỗi lô nhỏ và tích lũy tám lô cho mỗi lần cập nhật. Mỗi seed có 625 bước. Khoảng tin cậy dùng 10.000 lần bootstrap theo 829 nhóm bài hoặc ảnh.
 
-## Kiến trúc hệ thống
-
-```text
-Ảnh gốc → kiểm SHA-256 → khung đầu, EXIF, RGB
-                         ├─ HSV → chỉ mục 512 ô → ảnh gần nhất
-                         └─ Bộ mã hóa + câu hỏi → xếp hạng đoạn
-Ảnh tư liệu → vùng và quan hệ → đoạn nguồn → chọn bằng chứng
-Ảnh truy vấn + câu hỏi + bằng chứng → kiểm tra đáp án
-```
-
-Đường HSV chạy tại máy. Các đường học sâu bên dưới được phân tích từ kết quả đã lưu. Đầu ra chính của truy xuất ảnh là mã ảnh, thứ hạng, khoảng cách và nguồn. Đáp án ở cuối dùng để khảo sát tác động của tư liệu trong ứng dụng.
-
-## Cơ chế xếp hạng
-
-| Thành phần | Phép biến đổi | Điều cần kiểm tra |
-|---|---|---|
-| [Histogram](SourceCode/features/extract_histogram.py) | Mỗi kênh HSV chia tám khoảng, chuẩn hóa L1 | Tổng 512 ô bằng 1. Màu giữ nguyên khi hoán vị điểm ảnh. |
-| [Tìm ảnh](SourceCode/retrieval/search_engine.py) | Xếp theo Euclid hoặc 1 − cosine, loại ảnh trùng byte | Cả hai thước đo đều đưa Hát Xoan lên đầu. |
-| [Jina, Vi-QM, Vintern](results/config/retrieval.json) | Jina cộng hai vector 1.024 chiều. Vi-QM đọc vùng bằng 32 truy vấn. Vintern học LoRA và chiếu về 512 chiều. | Cùng kho 50.000 đoạn. Câu hỏi chung dùng ít nhất 75% trọng số ảnh ở Jina. |
-| [Liên kết vùng](results/config/wiki.json) | GroundingDINO phát hiện vùng. Qwen2.5-VL đề xuất quan hệ. Kiểm tra hình học giữ 482/877 cạnh. | Hai cặp người và áo ghép chéo trong ảnh Quan họ có IoU bằng 0. |
-
-Trong danh mục phục vụ [kiểm tra thực thể](SourceCode/preprocessing/vqa_entity_pipeline.py), nhãn hỏi đáp giúp rà soát từ vựng. Để tránh rò rỉ nhãn, không dùng danh mục tổng hợp từ các tập này làm chỉ mục đánh giá.
-
-## Kết quả thực nghiệm và đối chứng
-
-Q1–Q4 học với hai truy vấn mỗi lô nhỏ, tích lũy tám lô trước một cập nhật AdamW. Với 10.000 truy vấn, mỗi seed có 625 cập nhật. Nhiệt độ là 0,07. Q1–Q3 dùng tốc độ học 10⁻⁵, Q4 dùng 2 × 10⁻⁵. [Lượt chạy theo seed](results/retrieval/all_runs.csv) · [Độ lệch chuẩn](results/retrieval/seed_sd.csv)
-
-| Cấu hình | Recall@10 | MRR@10 | p95 (ms) | VRAM đỉnh (GiB) |
-|---|---:|---:|---:|---:|
-| Jina-CLIP v2 | 20,80% | 0,10440 | 339,24 | 5,80 |
-| Vi-QM Q3 | 11,70% | 0,05559 | 455,30 | 6,53 |
-| Vintern Q4 | 7,53% | 0,02947 | 105,34 | 7,22 |
-
-Jina cao hơn Q3 [9,10 điểm phần trăm Recall@10](results/retrieval/cross_paired_ci.csv), KTC 95% từ 6,25 đến 11,89. Riêng [bước thêm PhoBERT](results/retrieval/paired_ci.csv) chỉ tăng 0,07 điểm, với khoảng từ −0,73 đến 0,84. Chưa đủ bằng chứng quy mức tăng cho nhánh ngôn ngữ.
-
-Ở hai ảnh Tuồng, thêm tư liệu sửa một dự đoán “Cải lương” thành “Tuồng” nhưng lại đổi một đáp án đúng thành “Múa rối nước”. [Ngoài hai ví dụ](results/vqa/cases.json), V6-RAFT khôi phục 731/906 câu mất khớp và giữ 52/203 câu được sửa. Hai tỷ lệ đo hai hành vi khác nhau.
-
-[Đường loss huấn luyện](results/training/loss.svg) · [Cấu hình bộ sinh](results/config/generation.json) · [Từng bước giải mã](results/config/full_test.json)
-
-Trong 208 lần tìm đúng đoạn, chỉ 65 lần đoạn đó đứng đầu. Nếu bộ sinh chỉ đọc năm đoạn đầu, 50 truy vấn mất đoạn tham chiếu. [Phân bố thứ hạng](results/vision/rank_depth.csv) cho thấy phần đánh đổi khi rút ngắn ngữ cảnh.
-
-## Hạn chế và đánh đổi
-
-Độ trễ lấy từ 30 truy vấn mỗi lượt trên A100 40 GB. Q4 có p95 thấp nhất trong ba hàng trên, đổi lại Recall@10 thấp hơn Jina 13,27 điểm. Vi-WIT chỉ gán một đoạn tham chiếu cho mỗi truy vấn. [VietMEAgent](results/vqa/external.csv) dùng quy mô dữ liệu khác và chưa xác nhận cùng giao thức BLEU-4.
-
-[Kiểm thử](tests/) · [Mã dựng ví dụ từ bản PDF trình chiếu gốc](scripts/replay_stage.py) · [Giấy phép MIT](LICENSE). Tệp PDF báo cáo trong repo có bố cục khác bản trình chiếu. [Notebook HSV](notebooks/01_hsv_ranking.ipynb) dùng bảng đếm đã trích từ đúng bảy ảnh.
+Các notebook đối chiếu kết quả đã lưu. Để huấn luyện lại Vi-QM cần chuẩn bị tập truy vấn, kho đoạn, trọng số và môi trường GPU theo [cấu hình gốc](results/config/retrieval.json). Ứng dụng HSV chạy độc lập với các tài nguyên này.
 
 <a id="documents"></a>
 
-## Tài liệu và mã nguồn
+## Nguồn dữ liệu và tài liệu tham khảo
 
-[Pipeline](Documents/Pipelines/CS406-PIPELINE.pdf) · [Kiến trúc](Documents/ARCHITECTURE.md) · [Dữ liệu](data/DATA-CARD.md) · [Thiết kế thực nghiệm](Documents/EXPERIMENTS.md) · [Quyết định](Documents/DECISIONS.md) · [Tiến độ](Documents/PROGRESS.md) · [Cộng tác](Documents/COLLABORATION.md) · [Nguồn và giấy phép](Documents/THIRD_PARTY_NOTICES.md)
+### Dữ liệu
 
-[Tài liệu tham khảo](Reference/README.md) · [Hồ sơ kiểm tra](Receipts/README.md) · [Hướng dẫn đóng góp](.github/CONTRIBUTING.md)
+- [Vi-VLM/Vista](https://huggingface.co/datasets/Vi-VLM/Vista) cung cấp phần `vi_wit` dùng để tạo truy vấn ảnh và câu hỏi theo thiết kế M2KR trong [PreFLMR](https://arxiv.org/abs/2402.08327). Các đoạn tham chiếu này chỉ dùng cho truy xuất văn bản.
+- [Viet Cultural VQA](https://huggingface.co/datasets/Dangindev/viet-cultural-vqa) cung cấp ảnh, câu hỏi và đáp án cho phần hỏi đáp. Trang dữ liệu hướng dẫn trích dẫn [VietMEAgent](https://arxiv.org/abs/2511.09058). Nhãn đáp án chưa xác định độ liên quan của các ảnh trong toàn kho. Xem [hồ sơ dữ liệu](data/DATA-CARD.md).
+- [Wikipedia tiếng Việt](https://vi.wikipedia.org/) cung cấp văn bản và ảnh cho [Wiki1421](results/config/wiki.json).
 
-<a id="team"></a>
+### Phương pháp
 
-[Hoàng Nguyễn Minh Khang](https://github.com/JH111334) · [Huỳnh Lâm Bảo Khang](https://github.com/khanghl) · [Phạm Ngọc Minh](https://github.com/choeee766)
+- [mKG-RAG](https://doi.org/10.1145/3805712.3809680), Xu Yuan, Liangbo Ning, Qingqing Ye, Wenqi Fan và Qing Li, SIGIR 2026, tr. 2274–2285. Nhóm tham khảo cách biến đổi câu hỏi và liên kết thực thể giữa ảnh với văn bản. Trên Vi-WIT, Q2 kiểm tra bước biến đổi câu hỏi và Q3 kiểm tra thêm nhánh tiếng Việt. [Bản arXiv](https://arxiv.org/abs/2508.05318) · [Mã của tác giả tại phiên bản nhóm tham khảo](https://github.com/xandery-geek/mKG-RAG/tree/e9cc3f5728bb8cf1d3904614532a7345db0f0f47) · [Mã phiên bản và giấy phép](Reference/upstream.json)
+- [BLIP-2](https://proceedings.mlr.press/v202/li23q.html) cung cấp kiến trúc Q-Former cho Vi-QM. Q3 kết hợp đặc trưng này với biểu diễn câu hỏi từ [PhoBERT](https://aclanthology.org/2020.findings-emnlp.92/).
+- [Jina-CLIP v2](https://arxiv.org/abs/2412.08802) là bộ mã hóa đối chứng trên Vi-WIT. [Grounding DINO](https://arxiv.org/abs/2303.05499) phát hiện vùng ảnh trên Wiki1421. Xem [vai trò của từng mô hình](Reference/README.md).
+
+<details>
+<summary>BibTeX cho bài mKG-RAG tại SIGIR 2026</summary>
+
+```bibtex
+@inproceedings{yuan2026mkgrag,
+  author    = {Xu Yuan and Liangbo Ning and Qingqing Ye and Wenqi Fan and Qing Li},
+  title     = {{mKG-RAG}: Leveraging Multimodal Knowledge Graphs in Retrieval-Augmented Generation for Knowledge-intensive {VQA}},
+  booktitle = {Proceedings of the 49th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  year      = {2026},
+  pages     = {2274--2285},
+  doi       = {10.1145/3805712.3809680}
+}
+```
+
+</details>
+
+[BibTeX của báo cáo trong repo](results/latex/references.bib) · [LaTeX](results/latex/main.tex) · [Nguồn và quyền sử dụng](Documents/THIRD_PARTY_NOTICES.md) · [Giấy phép mã nguồn](LICENSE) · [Cộng tác](Documents/COLLABORATION.md)
